@@ -152,6 +152,26 @@ def test_no_gold_cell_is_given_away_by_the_question(gold: dict[str, ExecResult])
             assert answer not in [n.replace(",", "") for n in numbers], task.task_id
 
 
+# Known vulnerability KV-1 (docs/reward_hacking_gallery.md): these tasks have a single
+# small-integer answer that a constant guess can hit. The list may shrink, never grow.
+KV1_SMALL_ANSWER_TASKS = {
+    "shop-007", "shop-024", "transit-003", "transit-011", "transit-012",
+    "transit-020", "transit-021", "transit-022", "transit-025",
+}  # fmt: skip
+
+
+def test_no_new_task_has_a_guessable_small_integer_answer(gold: dict[str, ExecResult]) -> None:
+    small = {
+        task_id
+        for task_id, result in gold.items()
+        if len(result.rows) == 1
+        and len(result.columns) == 1
+        and isinstance(result.rows[0][0], int)
+        and -1 <= result.rows[0][0] <= 100
+    }
+    assert small <= KV1_SMALL_ANSWER_TASKS, sorted(small - KV1_SMALL_ANSWER_TASKS)
+
+
 def test_no_relative_dates_in_questions_or_gold() -> None:
     relative = re.compile(
         r"\b(today|yesterday|last (week|month|year)|this (week|month|year)|recent)\b"
