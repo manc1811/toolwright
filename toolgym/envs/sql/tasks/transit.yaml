@@ -77,11 +77,11 @@
 - id: transit-009
   schema_id: transit
   difficulty_tag: L2
-  question_en: How many delays in 2024 were caused by signal failure (stored as 信号故障)?
-  question_ja: 2024年に信号故障が原因で発生した遅延は何件ですか。
+  question_en: How many delays in 2023 were caused by signal failure (stored as 信号故障)?
+  question_ja: 2023年に信号故障が原因で発生した遅延は何件ですか。
   gold_sql: |
     SELECT COUNT(*) FROM delays
-    WHERE cause = '信号故障' AND occurred_on >= '2024-01-01' AND occurred_on < '2025-01-01'
+    WHERE cause = '信号故障' AND occurred_on >= '2023-01-01' AND occurred_on < '2024-01-01'
 
 - id: transit-010
   schema_id: transit
@@ -130,13 +130,13 @@
 - id: transit-014
   schema_id: transit
   difficulty_tag: L3
-  question_en: How many boardings did Midorimachi station (緑町) record in total during 2024?
-  question_ja: 緑町駅の2024年の年間乗車人員は合計で何人ですか。
+  question_en: How many boardings did Midorimachi station (緑町) record in total during 2023?
+  question_ja: 緑町駅の2023年の年間乗車人員は合計で何人ですか。
   gold_sql: |
     SELECT SUM(b.boardings)
     FROM station_monthly_boardings b
     JOIN stations s ON s.station_id = b.station_id
-    WHERE s.name_ja = '緑町' AND b.year_month >= '2024-01' AND b.year_month <= '2024-12'
+    WHERE s.name_ja = '緑町' AND b.year_month >= '2023-01' AND b.year_month <= '2023-12'
 
 - id: transit-015
   schema_id: transit
@@ -234,13 +234,13 @@
 - id: transit-023
   schema_id: transit
   difficulty_tag: L4
-  question_en: Which operator's lines had the most total delay minutes in 2024? Return the operator ID and the total minutes.
-  question_ja: 2024年の遅延時間の合計がいちばん大きかった事業者はどこですか。事業者IDと合計遅延時間（分）を答えてください。
+  question_en: Which operator's lines had the most total delay minutes in 2023? Return the operator ID and the total minutes.
+  question_ja: 2023年の遅延時間の合計がいちばん大きかった事業者はどこですか。事業者IDと合計遅延時間（分）を答えてください。
   gold_sql: |
     SELECT l.operator_id, SUM(d.delay_minutes) AS minutes
     FROM delays d
     JOIN lines l ON l.line_id = d.line_id
-    WHERE d.occurred_on >= '2024-01-01' AND d.occurred_on < '2025-01-01'
+    WHERE d.occurred_on >= '2023-01-01' AND d.occurred_on < '2024-01-01'
     GROUP BY l.operator_id
     ORDER BY minutes DESC
     LIMIT 1

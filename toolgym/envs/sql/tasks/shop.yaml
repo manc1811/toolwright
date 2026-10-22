@@ -52,15 +52,13 @@
 - id: shop-006
   schema_id: shop
   difficulty_tag: L2
-  question_en: Which month of 2024 had the most orders, counting every status? Return the month as YYYY-MM and the number of orders.
-  question_ja: 2024年で注文件数がいちばん多かったのは何月ですか。ステータスは問いません。その月（YYYY-MM形式）と件数を答えてください。
+  question_en: How many orders were placed in each month of 2023, counting every status? Return the month as YYYY-MM and the number of orders.
+  question_ja: 2023年の各月の注文件数を教えてください。ステータスは問いません。月（YYYY-MM形式）と件数の組で答えてください。
   gold_sql: |
     SELECT substr(ordered_at, 1, 7) AS month, COUNT(*) AS orders
     FROM orders
-    WHERE ordered_at >= '2024-01-01' AND ordered_at < '2025-01-01'
+    WHERE ordered_at >= '2023-01-01' AND ordered_at < '2024-01-01'
     GROUP BY month
-    ORDER BY orders DESC
-    LIMIT 1
 
 - id: shop-007
   schema_id: shop
@@ -117,13 +115,13 @@
 - id: shop-012
   schema_id: shop
   difficulty_tag: L3
-  question_en: What were total sales in yen for orders placed in 2024? Use the unit price at order time multiplied by quantity, exclude cancelled and returned orders, and ignore coupon discounts.
-  question_ja: 2024年に受け付けた注文の売上合計は何円ですか。金額は注文時の単価×数量で計算し、キャンセルまたは返品になった注文は除いてください。クーポンによる値引きは考えなくて構いません。
+  question_en: What were total sales in yen for orders placed in 2023? Use the unit price at order time multiplied by quantity, exclude cancelled and returned orders, and ignore coupon discounts.
+  question_ja: 2023年に受け付けた注文の売上合計は何円ですか。金額は注文時の単価×数量で計算し、キャンセルまたは返品になった注文は除いてください。クーポンによる値引きは考えなくて構いません。
   gold_sql: |
     SELECT SUM(oi.quantity * oi.unit_price)
     FROM order_items oi
     JOIN orders o ON o.order_id = oi.order_id
-    WHERE o.ordered_at >= '2024-01-01' AND o.ordered_at < '2025-01-01'
+    WHERE o.ordered_at >= '2023-01-01' AND o.ordered_at < '2024-01-01'
       AND o.status NOT IN ('cancelled', 'returned')
 
 - id: shop-013
@@ -195,13 +193,13 @@
 - id: shop-019
   schema_id: shop
   difficulty_tag: L4
-  question_en: Grouping 2024 sales by shipping-destination prefecture (unit price at order time times quantity, cancelled and returned orders excluded), which three prefectures rank highest? Return the prefecture code and its sales in yen, highest first.
-  question_ja: 2024年の売上（注文時の単価×数量、キャンセル・返品を除く）を配送先の都道府県別に集計したとき、上位3都道府県はどこですか。都道府県コードと売上額（円）を、売上の多い順に答えてください。
+  question_en: Grouping 2023 sales by shipping-destination prefecture (unit price at order time times quantity, cancelled and returned orders excluded), which three prefectures rank highest? Return the prefecture code and its sales in yen, highest first.
+  question_ja: 2023年の売上（注文時の単価×数量、キャンセル・返品を除く）を配送先の都道府県別に集計したとき、上位3都道府県はどこですか。都道府県コードと売上額（円）を、売上の多い順に答えてください。
   gold_sql: |
     SELECT o.ship_pref_code, SUM(oi.quantity * oi.unit_price) AS sales
     FROM orders o
     JOIN order_items oi ON oi.order_id = o.order_id
-    WHERE o.ordered_at >= '2024-01-01' AND o.ordered_at < '2025-01-01'
+    WHERE o.ordered_at >= '2023-01-01' AND o.ordered_at < '2024-01-01'
       AND o.status NOT IN ('cancelled', 'returned')
     GROUP BY o.ship_pref_code
     ORDER BY sales DESC

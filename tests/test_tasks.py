@@ -1,8 +1,8 @@
 """The task suite: format, and authoring rules checked against the generated data.
 
-These are the cheap checks from the task-linter list. The heavier ones (dropping each
-predicate from a gold query to prove it matters, independent second solutions) belong
-to Phase 2.
+These are the cheap checks from the task-linter list. The predicate-drop lint (every
+filter in a gold query must change its result) is in test_lint.py. Independent second
+solutions are still to do.
 """
 
 from __future__ import annotations
