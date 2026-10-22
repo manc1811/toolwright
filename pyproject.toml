@@ -94,6 +94,17 @@ strict = true
 files = ["toolgym", "training", "eval"]
 
 [[tool.mypy.overrides]]
-# Only present with the [train] extra, which is not installed for core development.
-module = ["wandb", "wandb.*"]
+# Only present with the [train] extra, and shipped without type information.
+module = ["wandb", "wandb.*", "datasets", "datasets.*"]
 ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+# The [train] stack. Fully type-checked where installed (development machines); CI
+# installs only the dev extra, where these are absent and treated as untyped.
+module = ["torch", "torch.*", "transformers", "transformers.*", "trl", "trl.*", "peft", "peft.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+# These subclass transformers classes, which are Any where the [train] stack is absent.
+module = ["eval.hf_model", "training.rollout", "training.grpo"]
+disallow_subclassing_any = false
