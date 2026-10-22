@@ -233,11 +233,28 @@ def test_parser_never_crashes(text: str) -> None:
         assert result.message
 
 
-@given(st.sampled_from(["query", "answer"]), st.text(max_size=300))
+@given(
+    st.sampled_from(["query", "answer"]),
+    st.text(max_size=300).filter(lambda v: "```" not in v),
+)
 def test_round_trip_of_any_string_argument(param: str, value: str) -> None:
     tool = "execute_sql" if param == "query" else "final_answer"
     parsed = parse_tool_call(call(tool, **{param: value}))
     assert parsed == ToolCall(tool, {param: value})
+
+
+@pytest.mark.parametrize("value", ["```", "SELECT 1 -- ```", "a```b"])
+def test_an_argument_containing_a_fence_marker_is_refused(value: str) -> None:
+    """A known limit of the contract, found by Hypothesis on 2026-10-22.
+
+    Three backticks inside an argument put a fence marker in the middle of the JSON line,
+    and the parser refuses any marker that is not on its own line. Loosening that would
+    widen the parser's leniency, a reward-hacking surface; SQL and answers never need
+    three backticks, so the call is refused with a message instead.
+    """
+    with pytest.raises(ToolCallParseError) as caught:
+        parse_tool_call(call("execute_sql", query=value))
+    assert caught.value.code == ParseErrorCode.MALFORMED_FENCE
 
 
 @given(st.text(max_size=200))
