@@ -40,3 +40,21 @@ def test_asking_for_wandb_without_it_installed_fails_loudly(tmp_path: Path) -> N
             RunTracker("run-002", {}, root=tmp_path, use_wandb=True)
     else:
         pytest.skip("wandb is installed in this environment")
+
+
+def test_resume_appends_to_the_same_run(tmp_path: Path) -> None:
+    config = {"lr": 1e-5, "seed": 0}
+    first = RunTracker("run-a", config, root=tmp_path)
+    first.log({"loss": 1.0}, step=1)
+    again = RunTracker("run-a", config, root=tmp_path, resume=True)
+    again.log({"loss": 0.5}, step=2)
+    lines = (tmp_path / "run-a" / "metrics.jsonl").read_text().splitlines()
+    assert [json.loads(line)["step"] for line in lines] == [1, 2]
+
+
+def test_resume_refuses_a_changed_config(tmp_path: Path) -> None:
+    RunTracker("run-b", {"lr": 1e-5}, root=tmp_path)
+    with pytest.raises(ValueError, match="config differs"):
+        RunTracker("run-b", {"lr": 2e-5}, root=tmp_path, resume=True)
+    with pytest.raises(FileNotFoundError):
+        RunTracker("never-started", {"lr": 1e-5}, root=tmp_path, resume=True)

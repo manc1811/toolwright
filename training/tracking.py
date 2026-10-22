@@ -26,14 +26,23 @@ class RunTracker:
         root: Path = Path("runs"),
         use_wandb: bool = False,
         project: str = "toolgym",
+        resume: bool = False,
     ) -> None:
+        """Start a run, or with ``resume=True`` continue one with the identical config."""
         self.run_id = run_id
         self.directory = root / run_id
-        self.directory.mkdir(parents=True, exist_ok=False)
-        (self.directory / "config.json").write_text(
-            json.dumps(dict(config), ensure_ascii=False, indent=2, sort_keys=True) + "\n",
-            encoding="utf-8",
-        )
+        config_file = self.directory / "config.json"
+        rendered = json.dumps(dict(config), ensure_ascii=False, indent=2, sort_keys=True) + "\n"
+        if resume:
+            if not config_file.exists():
+                raise FileNotFoundError(f"cannot resume: {config_file} does not exist")
+            if config_file.read_text(encoding="utf-8") != rendered:
+                raise ValueError(
+                    f"cannot resume {run_id}: the config differs from the one it started with"
+                )
+        else:
+            self.directory.mkdir(parents=True, exist_ok=False)
+            config_file.write_text(rendered, encoding="utf-8")
         self._metrics = self.directory / "metrics.jsonl"
         self._wandb: Any = None
         self.url: str | None = None
@@ -44,7 +53,13 @@ class RunTracker:
                 raise RuntimeError(
                     "use_wandb=True but wandb is not installed; install the [train] extra"
                 ) from exc
-            self._wandb = wandb.init(project=project, name=run_id, config=dict(config))
+            self._wandb = wandb.init(
+                project=project,
+                name=run_id,
+                id=run_id,
+                resume="allow" if resume else None,
+                config=dict(config),
+            )
             self.url = self._wandb.url
 
     def log(self, metrics: Mapping[str, float], *, step: int) -> None:
