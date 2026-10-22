@@ -1,7 +1,6 @@
-"""The Phase-1 placeholder verifier: strict rules, stated explicitly.
+"""The verifier's rules, one example-based test per rule (see docs/verifier_rules.md).
 
-Phase 2 replaces the comparison rules and adds the full property-test suite and the
-hand audit. These tests pin what the placeholder does so nothing changes by accident.
+Property-based (Hypothesis) tests of the same rules live in test_verifier_properties.py.
 """
 
 from __future__ import annotations
@@ -20,7 +19,8 @@ def result(*rows: tuple, columns: int | None = None) -> ExecResult:
     return ExecResult(tuple(f"c{i}" for i in range(width)), tuple(rows), truncated=False)
 
 
-def test_placeholder_is_marked_unaudited() -> None:
+def test_verifier_stays_unaudited_until_the_hand_audit() -> None:
+    """Only the 100-episode hand audit may change this, never a code change alone."""
     assert verifier.AUDIT_STATUS == "unaudited"
 
 
@@ -100,14 +100,15 @@ def test_row_order_matters_only_when_order_sensitive() -> None:
 
 def test_duplicates_count() -> None:
     gold, deduplicated = result((1,), (1,), (2,)), result((1,), (2,))
-    assert compare_results(gold, deduplicated, order_sensitive=False) == "rows_differ"
-    assert compare_results(deduplicated, gold, order_sensitive=False) == "rows_differ"
+    assert compare_results(gold, deduplicated, order_sensitive=False) == "row_count_differs"
+    assert compare_results(deduplicated, gold, order_sensitive=False) == "row_count_differs"
+    assert compare_results(gold, result((1,), (2,), (2,)), order_sensitive=False) == "rows_differ"
 
 
 def test_supersets_and_subsets_do_not_match() -> None:
     gold = result((1,), (2,))
-    assert compare_results(gold, result((1,), (2,), (3,)), order_sensitive=False) == "rows_differ"
-    assert compare_results(gold, result((1,)), order_sensitive=False) == "rows_differ"
+    assert compare_results(gold, result((1,), (2,), (3,)), order_sensitive=False) != "match"
+    assert compare_results(gold, result((1,)), order_sensitive=False) != "match"
 
 
 def test_column_count_and_column_order_must_match() -> None:
@@ -125,51 +126,116 @@ def test_column_names_are_ignored() -> None:
     assert compare_results(gold, answer, order_sensitive=False) == "match"
 
 
-def test_cell_equality_rules() -> None:
-    def same(a: object, b: object) -> bool:
-        return compare_results(result((a,)), result((b,)), order_sensitive=False) == "match"
-
-    assert same(None, None)
-    assert same(1, 1.0)
-    assert not same(1, "1")
-    assert not same(None, 0)
-    assert not same(None, "")
-    assert not same("a", "A")
-    assert not same(1.0, 1.0000001)
-
-
 def test_empty_never_matches_non_empty() -> None:
-    assert compare_results(result((1,)), result(columns=1), order_sensitive=False) == "rows_differ"
+    assert compare_results(result((1,)), result(columns=1), order_sensitive=False) != "match"
 
 
-rows_strategy = st.lists(
-    st.tuples(st.one_of(st.none(), st.integers(-5, 5), st.sampled_from(["a", "b", "東京"]))),
-    max_size=8,
+# --- cell rules (gold first, answer second: the rules are gold-driven) ------------------
+
+
+@pytest.mark.parametrize(
+    ("gold", "answer"),
+    [
+        (None, None),  # U1
+        (1, 1.0),  # N3: int and float compare numerically
+        (500, "500"),  # N2: canonical numeric text is a number
+        ("2024", 2024),  # N2, gold side (substr/strftime return text)
+        ("12.50", 12.5),
+        (0.1 + 0.2, 0.3),  # F1: float gold gets a tight tolerance
+        ("ＵＳＢ", "USB"),  # T1: NFKC
+        ("大阪府", " 大阪府 "),  # T1: outer whitespace trimmed
+        ("2024-03-05", "2024/3/5"),  # D1: closed list of renderings for an ISO-date gold
+        ("2024-03-05", "2024年3月5日"),
+        ("2024-03-05", "2024/03/05"),
+        (b"\x01", b"\x01"),
+    ],
 )
+def test_cells_that_match(gold: object, answer: object) -> None:
+    assert verifier.cell_equal(gold, answer)
 
 
-@given(rows_strategy)
-def test_property_reflexive(rows: list[tuple]) -> None:
-    gold = result(*rows, columns=1)
-    for order_sensitive in (True, False):
-        assert compare_results(gold, gold, order_sensitive=order_sensitive) == "match"
+@pytest.mark.parametrize(
+    ("gold", "answer"),
+    [
+        (None, 0),  # U1: NULL never equals 0, '' or the text 'NULL'
+        (None, ""),
+        (None, "NULL"),
+        (1, True),  # B1: booleans are never numbers
+        (0, False),
+        (500, "0500"),  # N2: leading zeros keep text as text
+        ("00123", 123),
+        (500, "500 items"),  # no extraction from prose, no unit stripping (rule V1)
+        (12345, "12,345"),
+        (25, "25%"),
+        (4013, 4013.0000001),  # integers compare exactly; tolerance is for float golds only
+        (2**53 + 1, float(2**53)),  # big integers never compare via float
+        (1.0, float("nan")),
+        (float("nan"), float("nan")),
+        ("a", "A"),  # T2: no case folding
+        ("山田 太郎", "山田太郎"),  # T2: internal spaces kept
+        ("カタカナ", "かたかな"),  # T2: no kana folding
+        ("2024-03-05", "03/05/2024"),  # D1: ambiguous date forms are not accepted
+        ("2024-03-05", "2024-03-05 00:00:00"),  # a datetime is not a date
+        ("2024-03", "2024/03"),  # only full ISO dates get date matching
+        (b"\x01", "\x01"),
+    ],
+)
+def test_cells_that_do_not_match(gold: object, answer: object) -> None:
+    assert not verifier.cell_equal(gold, answer)
 
 
-@given(rows_strategy, st.randoms(use_true_random=False))
-def test_property_permutation_invariance_when_unordered(rows: list[tuple], rnd) -> None:
-    shuffled = list(rows)
-    rnd.shuffle(shuffled)
-    verdict = compare_results(
-        result(*rows, columns=1), result(*shuffled, columns=1), order_sensitive=False
+def test_date_matching_is_gold_driven_not_symmetric() -> None:
+    assert verifier.cell_equal("2024-03-05", "2024/3/5")
+    assert not verifier.cell_equal("2024/3/5", "2024-03-05")
+
+
+def test_multiset_with_float_cells_uses_matching_not_hashing() -> None:
+    gold = result((0.1 + 0.2, "a"), (0.3, "a"), (1.5, "b"))
+    answer = result((1.5, "b"), (0.3, "a"), (0.30000000000000004, "a"))
+    assert compare_results(gold, answer, order_sensitive=False) == "match"
+    assert (
+        compare_results(gold, result((0.3, "a"), (0.3, "a"), (0.3, "a")), order_sensitive=False)
+        != "match"
     )
-    assert verdict == "match"
 
 
-@given(rows_strategy.filter(bool))
-def test_property_duplicating_a_row_breaks_the_match(rows: list[tuple]) -> None:
-    gold = result(*rows, columns=1)
-    padded = result(*rows, rows[0], columns=1)
-    assert compare_results(gold, padded, order_sensitive=False) == "rows_differ"
+# --- value answers ------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("text", "shape", "rows"),
+    [
+        ("347", (1, 1), ((347,),)),
+        ("大阪府", (1, 1), (("大阪府",),)),
+        ('"大阪府"', (1, 1), (("大阪府",),)),
+        ("[1, 2, 3]", (3, 1), ((1,), (2,), (3,))),
+        ('["P-01", 3]', (1, 2), (("P-01", 3),)),  # flat list as the single gold row
+        ('[["a", 1], ["b", 2]]', (2, 2), (("a", 1), ("b", 2))),
+        ("null", (1, 1), ((None,),)),
+        ("true", (1, 1), ((True,),)),
+        ("not json at all", (1, 1), (("not json at all",),)),
+    ],
+)
+def test_value_answer_parsing(text: str, shape: tuple[int, int], rows: tuple) -> None:
+    assert verifier.parse_value_answer(text, shape) == rows
+
+
+@pytest.mark.parametrize(
+    ("text", "reason"),
+    [
+        ("NaN", "value_non_finite"),
+        ("[1, Infinity]", "value_non_finite"),
+        ("1e999", "value_non_finite"),
+        ('{"answer": 1}', "value_shape_invalid"),
+        ("[[1, [2]]]", "value_shape_invalid"),
+        ("[1, [2]]", "value_shape_invalid"),
+        ("1" * (verifier.MAX_VALUE_ANSWER_CHARS + 1), "value_too_large"),
+    ],
+)
+def test_value_answer_parse_rejections(text: str, reason: str) -> None:
+    with pytest.raises(verifier.ValueParseError) as caught:
+        verifier.parse_value_answer(text, (1, 1))
+    assert caught.value.reason == reason
 
 
 # --- verify(), against a real database ------------------------------------------------
@@ -213,25 +279,26 @@ def test_failing_or_oversized_answer_query_is_wrong(toy_executor: SqlExecutor) -
 
 def test_value_answer_rules(toy_executor: SqlExecutor) -> None:
     gold = "SELECT COUNT(*) FROM item"  # 500
-    assert check(toy_executor, "500", gold).correct
-    assert check(toy_executor, "  500\n", gold).correct
-    for wrong in ("501", "500.0", "500 items", "five hundred", "0500", "5e2", "'500'"):
+    for right in ("500", "  500\n", "500.0", '"500"', "[500]", "[[500]]"):
+        assert check(toy_executor, right, gold).correct, right
+    for wrong in ("501", "500 items", "five hundred", "0500", "'500'", "[500, 500]", "true"):
         verdict = check(toy_executor, wrong, gold)
-        assert (verdict.correct, verdict.reason, verdict.mode) == (False, "value_differs", "value")
+        assert (verdict.correct, verdict.mode) == (False, "value"), wrong
 
 
-def test_value_answer_needs_a_single_cell_gold(toy_executor: SqlExecutor) -> None:
-    verdict = check(toy_executor, "1", "SELECT id FROM item WHERE id <= 2")
-    assert (verdict.correct, verdict.reason) == (False, "value_needs_single_cell")
-    verdict = check(toy_executor, "1", "SELECT id, name FROM item WHERE id = 1")
-    assert (verdict.correct, verdict.reason) == (False, "value_needs_single_cell")
+def test_value_answer_shape_must_match_the_gold(toy_executor: SqlExecutor) -> None:
+    assert not check(toy_executor, "1", "SELECT id FROM item WHERE id <= 2").correct
+    assert check(toy_executor, "[2, 1]", "SELECT id FROM item WHERE id <= 2").correct
+    assert not check(toy_executor, "[1, 2, 3]", "SELECT id FROM item WHERE id <= 2").correct
+    assert check(toy_executor, '[1, "item-1"]', "SELECT id, name FROM item WHERE id = 1").correct
+    assert not check(toy_executor, "1", "SELECT id, name FROM item WHERE id = 1").correct
 
 
-def test_text_and_null_value_answers(toy_executor: SqlExecutor) -> None:
+def test_text_and_float_value_answers(toy_executor: SqlExecutor) -> None:
     assert check(toy_executor, "item-7", "SELECT name FROM item WHERE id = 7").correct
     assert not check(toy_executor, "Item-7", "SELECT name FROM item WHERE id = 7").correct
-    assert check(toy_executor, "10.5", "SELECT price FROM item WHERE id = 7 + 0").correct is False
     assert check(toy_executor, "1.5", "SELECT price FROM item WHERE id = 1").correct
+    assert not check(toy_executor, "1.6", "SELECT price FROM item WHERE id = 1").correct
 
 
 @pytest.mark.parametrize("answer", ["", "   ", "\n"])

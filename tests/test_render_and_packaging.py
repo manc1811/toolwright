@@ -39,8 +39,8 @@ def test_transcript_shows_what_the_model_saw_and_the_auditor_view(cache_dir: Pat
         "## Auditor view (never shown to the model)",
         "WHERE op.name_ja = '北星鉄道' AND 12000 BETWEEN f.min_m AND f.max_m",
         "- correct: **True** (match)",
-        "rules applied: sql-executed, multiset, python-equality",
-        "verifier `0.1.0-strict` (unaudited)",
+        "rules applied: Q1-sql-executed, R1-multiset",
+        "verifier `0.2.0` (unaudited)",
         "**Auditor verdict:** [ agree / FALSE-REWARD / FALSE-DENIAL / ambiguous ]",
     ):
         assert expected in text, expected

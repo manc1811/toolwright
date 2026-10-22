@@ -316,7 +316,7 @@ def test_record_holds_everything_needed_to_reconstruct_the_verdict(env: ToolGymE
     assert record.final_answer == OSAKA_SQL
     assert record.verdict["correct"] is True
     assert record.verdict["answer_result"]["rows"] == [[347]]
-    assert record.verdict["rules"] == ["sql-executed", "multiset", "python-equality"]
+    assert record.verdict["rules"] == ["Q1-sql-executed", "R1-multiset"]
     assert record.reward_terms["outcome"] == 1.0
     assert record.reward_total == 1.0
 
