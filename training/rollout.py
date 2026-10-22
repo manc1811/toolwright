@@ -345,10 +345,18 @@ class ToolGymRollout:
                 reply = str(self.tokenizer.decode(sample.token_ids, skip_special_tokens=True))
                 obs, _, done, _ = e.env.step(reply)
                 e.messages.append({"role": "assistant", "content": reply})
+                ends_turn = (
+                    bool(sample.token_ids) and sample.token_ids[-1] == self.chat.end_of_turn_id
+                )
                 if done:
                     e.done = True
+                    if sample.finished and not ends_turn:
+                        # Cut at its closing fence: close the turn (masked out), so the
+                        # trainer does not count a complete reply as truncated. A reply
+                        # that hit the token limit is left open: it really was truncated.
+                        self._append_env(e, [self.chat.end_of_turn_id])
                     continue
-                if not sample.token_ids or sample.token_ids[-1] != self.chat.end_of_turn_id:
+                if not ends_turn:
                     # The reply was cut at its closing fence (or at the token limit), so
                     # the end-of-turn marker is inserted by the environment: masked out.
                     self._append_env(e, [self.chat.end_of_turn_id])

@@ -1,6 +1,9 @@
 # Mac smoke test with a real instruction-tuned model (Qwen2.5-0.5B-Instruct) on Apple
-# MPS: a few GRPO steps, to see real tool calls, non-zero rewards and a real loss.
+# MPS: a few GRPO steps through the real tokenizer, chat template, rollout and LoRA.
 # Not a result. Needs --allow-unaudited-verifier while the verifier is unaudited.
+# Measured 2026-10-22: 3 steps in 6.4 minutes; at this size 81-94% of replies were
+# malformed and every reward was 0, so every group had zero signal and the loss was
+# the KL term alone. The plan's 1.5B model is the one with signal (3% parse errors).
 run_name: smoke-mac-0.5b
 seed: 0
 model:

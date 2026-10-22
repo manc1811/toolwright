@@ -68,7 +68,9 @@ def test_run_interrupt_and_resume(config: Path, tmp_path: Path) -> None:
     assert steps_with_loss == {1, 2}
     assert any("kl" in m for m in metrics)  # beta > 0: the KL term is computed and logged
     rollout_rows = [m for m in metrics if "rollout/success_rate" in m]
-    assert rollout_rows
+    # Rollouts are labelled with the optimizer step they feed, the same as its loss.
+    assert {m["step"] for m in rollout_rows} == {1, 2}
+    assert {e["step"] for e in read_jsonl(run / "episodes.jsonl")} == {1, 2}
     assert all(m["reportable"] == 0.0 for m in rollout_rows)
     assert len(read_jsonl(run / "episodes.jsonl")) == 4
     assert list((run / "transcripts").glob("*.md"))

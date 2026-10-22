@@ -194,7 +194,9 @@ def main(argv: list[str] | None = None) -> None:
     state: dict[str, Any] = {"trainer": None, "last_transcript_step": -1}
 
     def on_batch(records: list[Any], extras: list[dict[str, Any]], trainer: Any) -> None:
-        step = int(trainer.state.global_step) if trainer is not None else 0
+        # Rollouts are generated before the optimizer step they feed, while global_step
+        # still holds the previous step: label them with the step they train.
+        step = int(trainer.state.global_step) + 1 if trainer is not None else 0
         with episodes_file.open("a", encoding="utf-8") as handle:
             for record, extra in zip(records, extras, strict=True):
                 row = {"step": step, "rollout": extra, "record": record.to_dict()}

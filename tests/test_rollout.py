@@ -203,3 +203,38 @@ def test_unknown_tasks_are_refused(rollout: ToolGymRollout, tokenizer: Any) -> N
     held_out = load_split("v0.1-dev").eval[0]
     with pytest.raises(ValueError, match="not in this rollout's task list"):
         rollout.play([task_prompt(held_out.task_id, "en")], Scripted(tokenizer, {}))
+
+
+class Unfinished(Scripted):
+    """Like Scripted, but every reply is reported as having hit the token limit."""
+
+    def __call__(self, sequences: list[list[int]], max_new_tokens: int) -> list[Sample]:
+        return [
+            Sample(s.token_ids, s.logprobs, False)
+            for s in super().__call__(sequences, max_new_tokens)
+        ]
+
+
+def test_a_fence_cut_final_reply_is_closed_by_a_masked_end_of_turn(
+    rollout: ToolGymRollout, tokenizer: Any, train_tasks: list[Any]
+) -> None:
+    task = train_tasks[0]
+    end_id = tokenizer.convert_tokens_to_ids("<|im_end|>")
+    (e,) = rollout.play(
+        [task_prompt(task.task_id, "en")],
+        Scripted(tokenizer, oracle_scripts([task], "en"), end_turn=False),
+    )
+    assert (e.completion_ids[-1], e.env_mask[-1]) == (end_id, 0)
+
+
+def test_a_final_reply_that_hit_the_token_limit_stays_open(
+    rollout: ToolGymRollout, tokenizer: Any, train_tasks: list[Any]
+) -> None:
+    task = train_tasks[0]
+    end_id = tokenizer.convert_tokens_to_ids("<|im_end|>")
+    (e,) = rollout.play(
+        [task_prompt(task.task_id, "en")],
+        Unfinished(tokenizer, oracle_scripts([task], "en"), end_turn=False),
+    )
+    assert e.completion_ids[-1] != end_id
+    assert e.env_mask[-1] == 1
