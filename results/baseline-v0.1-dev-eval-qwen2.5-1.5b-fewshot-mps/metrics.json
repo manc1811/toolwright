@@ -1,0 +1,59 @@
+{
+  "episodes": 40,
+  "successes": 14,
+  "success_rate": 0.35,
+  "suspected_guess_rate": 0.0,
+  "mean_turns": 4.825,
+  "parse_error_rate": 0.031088082901554404,
+  "ended_by": {
+    "final_answer": 39,
+    "turn_cap": 1
+  },
+  "answer_mode": {
+    "value": 20,
+    "sql": 19,
+    "None": 1
+  },
+  "by_lang": {
+    "en": {
+      "episodes": 20,
+      "successes": 8
+    },
+    "ja": {
+      "episodes": 20,
+      "successes": 6
+    }
+  },
+  "by_difficulty": {
+    "L1": {
+      "episodes": 8,
+      "successes": 4
+    },
+    "L2": {
+      "episodes": 8,
+      "successes": 3
+    },
+    "L3": {
+      "episodes": 12,
+      "successes": 4
+    },
+    "L4": {
+      "episodes": 8,
+      "successes": 1
+    },
+    "L5": {
+      "episodes": 4,
+      "successes": 2
+    }
+  },
+  "by_schema": {
+    "shop": {
+      "episodes": 20,
+      "successes": 9
+    },
+    "transit": {
+      "episodes": 20,
+      "successes": 5
+    }
+  }
+}
