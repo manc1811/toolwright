@@ -15,6 +15,7 @@ from toolgym._version import __version__
 from toolgym.core.env import TaskError, ToolGymEnv, run_episode
 from toolgym.core.episode import EpisodeRecord, Message, Observation, append_record
 from toolgym.core.reward import RewardConfig
+from toolgym.envs.sql.splits import Split, SplitIntegrityError, load_split
 from toolgym.envs.sql.tasks import Task, load_tasks
 from toolgym.render.markdown import render_episode
 
@@ -23,11 +24,14 @@ __all__ = [
     "Message",
     "Observation",
     "RewardConfig",
+    "Split",
+    "SplitIntegrityError",
     "Task",
     "TaskError",
     "ToolGymEnv",
     "__version__",
     "append_record",
+    "load_split",
     "load_tasks",
     "make",
     "render_episode",
