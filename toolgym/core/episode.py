@@ -107,6 +107,13 @@ class EpisodeRecord:
     def to_json(self) -> str:
         return json.dumps(self.to_dict(), ensure_ascii=False, sort_keys=True)
 
+    @classmethod
+    def from_dict(cls, data: dict[str, Any]) -> EpisodeRecord:
+        """Rebuild a record from ``to_dict`` output (for example a line of a JSONL log)."""
+        fields = dict(data)
+        fields["turns"] = tuple(TurnRecord(**turn) for turn in data["turns"])
+        return cls(**fields)
+
 
 def append_record(path: Path, record: EpisodeRecord) -> None:
     """Append one record to a JSONL audit log."""

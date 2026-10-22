@@ -10,7 +10,15 @@ import pytest
 from policies import call, scripted
 
 import toolgym
-from toolgym import RewardConfig, Task, TaskError, ToolGymEnv, append_record, run_episode
+from toolgym import (
+    EpisodeRecord,
+    RewardConfig,
+    Task,
+    TaskError,
+    ToolGymEnv,
+    append_record,
+    run_episode,
+)
 from toolgym.core.episode import read_records
 
 OSAKA = "shop-011"  # gold answer: 347 customers
@@ -323,6 +331,17 @@ def test_dominance_bound_depends_on_the_turn_cap() -> None:
 
 
 # --- the audit record -----------------------------------------------------------------
+
+
+def test_record_round_trips_through_json(env: ToolGymEnv) -> None:
+    record = run_episode(
+        env,
+        OSAKA,
+        scripted([call("inspect_schema"), "garbage", call("final_answer", answer="347")]),
+    )
+    again = EpisodeRecord.from_dict(json.loads(record.to_json()))
+    assert again == record
+    assert again.success
 
 
 def test_record_holds_everything_needed_to_reconstruct_the_verdict(env: ToolGymEnv) -> None:
