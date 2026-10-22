@@ -1,0 +1,88 @@
+[build-system]
+requires = ["hatchling>=1.26"]
+build-backend = "hatchling.build"
+
+[project]
+name = "toolgym"
+dynamic = ["version"]
+description = "A Gym-style multi-turn tool-use environment (text-to-SQL over SQLite) with programmatically verifiable rewards."
+readme = "README.md"
+requires-python = ">=3.11"
+authors = [{ name = "Mansi Rawat" }]
+keywords = ["reinforcement-learning", "llm", "agents", "text-to-sql", "environment"]
+classifiers = [
+    "Development Status :: 2 - Pre-Alpha",
+    "Intended Audience :: Science/Research",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Typing :: Typed",
+]
+# The env core must stay free of heavyweight deps (no torch-class package, even
+# transitively). Exact pins live in uv.lock; these are compatibility floors.
+dependencies = ["PyYAML>=6.0.1"]
+
+[project.optional-dependencies]
+dev = [
+    "ruff>=0.6",
+    "pytest>=8.0",
+    "hypothesis>=6.100",
+    "mypy>=1.10",
+    "types-PyYAML>=6.0.12",
+    "build>=1.2",
+]
+# The GRPO training stack. Quarantined here so `pip install toolgym` never pulls it in.
+# trl is pinned exactly: its multi-turn rollout hooks are marked experimental upstream.
+# vLLM publishes Linux wheels only, hence the platform marker.
+train = [
+    "trl==1.14.1",
+    "peft>=0.13.0",
+    "wandb>=0.18",
+    "vllm>=0.20.0,<=0.30.0; sys_platform == 'linux'",
+]
+
+[tool.hatch.version]
+path = "toolgym/_version.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["toolgym"]
+
+[tool.hatch.build.targets.sdist]
+include = ["toolgym", "README.md", "pyproject.toml"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+extend-exclude = [".claude"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "PT", "C4", "PIE", "RET"]
+ignore = [
+    "RUF001", # Japanese text is intentional in strings
+    "RUF002", # ... and in docstrings
+    "RUF003", # ... and in comments
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Data generators carry long literal value pools.
+"toolgym/envs/sql/schemas/*.py" = ["E501"]
+# Tests carry SQL and expected-output literals that read better on one line.
+"tests/*.py" = ["E501"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-ra --strict-markers --strict-config"
+xfail_strict = true
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+files = ["toolgym", "training", "eval"]
+
+[[tool.mypy.overrides]]
+# Only present with the [train] extra, which is not installed for core development.
+module = ["wandb", "wandb.*"]
+ignore_missing_imports = true
