@@ -1,0 +1,271 @@
+# Seed tasks for the `transit` schema (Phase 1).
+# Same authoring rules and difficulty tags as shop.yaml.
+# Lines, stations and operators are fictional. English questions quote the stored
+# Japanese form of a name or value where the data has no English column for it.
+
+- id: transit-001
+  schema_id: transit
+  difficulty_tag: L1
+  question_en: How many stations are still open, that is, have not been closed?
+  question_ja: 廃止されておらず、現在も営業している駅は何駅ありますか。
+  gold_sql: |
+    SELECT COUNT(*) FROM stations WHERE closed_on IS NULL
+
+- id: transit-002
+  schema_id: transit
+  difficulty_tag: L1
+  question_en: How many recorded delays lasted 60 minutes or longer?
+  question_ja: 遅延時間が60分以上だった遅延は何件記録されていますか。
+  gold_sql: |
+    SELECT COUNT(*) FROM delays WHERE delay_minutes >= 60
+
+- id: transit-003
+  schema_id: transit
+  difficulty_tag: L1
+  question_en: How many lines opened before 1950? Include lines that are no longer active.
+  question_ja: 1950年より前に開業した路線の数（廃止された路線も含む）
+  gold_sql: |
+    SELECT COUNT(*) FROM lines WHERE opened_year < 1950
+
+- id: transit-004
+  schema_id: transit
+  difficulty_tag: L1
+  question_en: How many delays were line-wide, meaning no specific station was recorded for them?
+  question_ja: 特定の駅が記録されていない、路線全体の遅延は何件ありますか。
+  gold_sql: |
+    SELECT COUNT(*) FROM delays WHERE station_id IS NULL
+
+- id: transit-005
+  schema_id: transit
+  difficulty_tag: L2
+  question_en: For delays that occurred in 2023, how many were there for each cause? Return the cause exactly as stored and the number of delays.
+  question_ja: 2023年に発生した遅延について、原因ごとの件数を教えてください。原因と件数の組で答えてください。
+  gold_sql: |
+    SELECT cause, COUNT(*) FROM delays
+    WHERE occurred_on >= '2023-01-01' AND occurred_on < '2024-01-01'
+    GROUP BY cause
+
+- id: transit-006
+  schema_id: transit
+  difficulty_tag: L2
+  question_en: Across all recorded delays, which calendar month had the most? Return the month as YYYY-MM and the number of delays.
+  question_ja: 記録されている全期間で、遅延の件数がいちばん多かったのは何年何月ですか。その月（YYYY-MM形式）と件数を答えてください。
+  gold_sql: |
+    SELECT substr(occurred_on, 1, 7) AS month, COUNT(*) AS delays
+    FROM delays
+    GROUP BY month
+    ORDER BY delays DESC
+    LIMIT 1
+
+- id: transit-007
+  schema_id: transit
+  difficulty_tag: L2
+  question_en: What was the total number of boardings across all stations in 2023?
+  question_ja: 2023年の全駅合計の乗車人員は何人ですか。
+  gold_sql: |
+    SELECT SUM(boardings) FROM station_monthly_boardings
+    WHERE year_month >= '2023-01' AND year_month <= '2023-12'
+
+- id: transit-008
+  schema_id: transit
+  difficulty_tag: L2
+  question_en: How many stations opened on or after 1 January 2000? Count stations that have since closed too.
+  question_ja: 2000年1月1日以降に開業した駅っていくつある？もう廃止された駅も数えて。
+  gold_sql: |
+    SELECT COUNT(*) FROM stations WHERE opened_on >= '2000-01-01'
+
+- id: transit-009
+  schema_id: transit
+  difficulty_tag: L2
+  question_en: How many delays in 2024 were caused by signal failure (stored as 信号故障)?
+  question_ja: 2024年に信号故障が原因で発生した遅延は何件ですか。
+  gold_sql: |
+    SELECT COUNT(*) FROM delays
+    WHERE cause = '信号故障' AND occurred_on >= '2024-01-01' AND occurred_on < '2025-01-01'
+
+- id: transit-010
+  schema_id: transit
+  difficulty_tag: L2
+  question_en: Which line is the longest, measured by the largest distance from the line's origin among its stations? Return the line ID and that distance in metres.
+  question_ja: 起点からの距離の最大値で比べたとき、いちばん長い路線はどれですか。路線IDとその距離（メートル）を答えてください。
+  gold_sql: |
+    SELECT line_id, MAX(distance_m) AS length_m FROM line_stations
+    GROUP BY line_id
+    ORDER BY length_m DESC
+    LIMIT 1
+
+- id: transit-011
+  schema_id: transit
+  difficulty_tag: L3
+  question_en: How many stations are on the Matsudai Line (松台線)? Count closed stations too.
+  question_ja: 松台線には駅がいくつありますか。廃止された駅も含めて数えてください。
+  gold_sql: |
+    SELECT COUNT(*)
+    FROM line_stations ls
+    JOIN lines l ON l.line_id = ls.line_id
+    WHERE l.name_ja = '松台線'
+
+- id: transit-012
+  schema_id: transit
+  difficulty_tag: L3
+  question_en: How many open stations are located in Hokkaido (stored as 北海道)?
+  question_ja: 北海道にある営業中の駅は何駅ですか。
+  gold_sql: |
+    SELECT COUNT(*)
+    FROM stations s
+    JOIN prefectures p ON p.code = s.pref_code
+    WHERE p.name = '北海道' AND s.closed_on IS NULL
+
+- id: transit-013
+  schema_id: transit
+  difficulty_tag: L3
+  question_en: How many trains per day run on the Shiroda Line (白田線) on a weekday, adding up every service type and both directions?
+  question_ja: 白田線の平日1日あたりの運行本数は合計で何本ですか。全種別・上下線を合わせた本数で答えてください。
+  gold_sql: |
+    SELECT SUM(sv.trains_per_day)
+    FROM services sv
+    JOIN lines l ON l.line_id = sv.line_id
+    WHERE l.name_ja = '白田線' AND sv.day_type = 'weekday'
+
+- id: transit-014
+  schema_id: transit
+  difficulty_tag: L3
+  question_en: How many boardings did Midorimachi station (緑町) record in total during 2024?
+  question_ja: 緑町駅の2024年の年間乗車人員は合計で何人ですか。
+  gold_sql: |
+    SELECT SUM(b.boardings)
+    FROM station_monthly_boardings b
+    JOIN stations s ON s.station_id = b.station_id
+    WHERE s.name_ja = '緑町' AND b.year_month >= '2024-01' AND b.year_month <= '2024-12'
+
+- id: transit-015
+  schema_id: transit
+  difficulty_tag: L3
+  question_en: For each kind of operator, how many lines do operators of that kind run? Include lines that are no longer active. Return the operator kind and the number of lines.
+  question_ja: 事業者の種別ごとに、その種別の事業者が持つ路線数を集計してください。廃止された路線も含めます。種別と路線数の組で答えてください。
+  gold_sql: |
+    SELECT op.kind, COUNT(*)
+    FROM lines l
+    JOIN operators op ON op.operator_id = l.operator_id
+    GROUP BY op.kind
+
+- id: transit-016
+  schema_id: transit
+  difficulty_tag: L3
+  question_en: What fare in yen does Hokusei Railway (北星鉄道) charge for a journey of 12,000 metres?
+  question_ja: 北星鉄道で12,000メートル乗車したときの運賃は何円ですか。
+  gold_sql: |
+    SELECT f.fare_yen
+    FROM fares f
+    JOIN operators op ON op.operator_id = f.operator_id
+    WHERE op.name_ja = '北星鉄道' AND 12000 BETWEEN f.min_m AND f.max_m
+
+- id: transit-017
+  schema_id: transit
+  difficulty_tag: L3
+  question_en: For each prefecture that has at least one closed station, how many closed stations does it have? Return the prefecture name as stored and the number of closed stations.
+  question_ja: 廃止された駅が1つ以上ある都道府県について、廃止駅の数を都道府県ごとに教えてください。都道府県名と駅数の組で答えてください。
+  gold_sql: |
+    SELECT p.name, COUNT(*)
+    FROM stations s
+    JOIN prefectures p ON p.code = s.pref_code
+    WHERE s.closed_on IS NOT NULL
+    GROUP BY p.code, p.name
+
+- id: transit-018
+  schema_id: transit
+  difficulty_tag: L3
+  question_en: How many delays caused by heavy rain (stored as 大雨) happened on lines that opened before 1950?
+  question_ja: 1950年より前に開業した路線で、大雨が原因の遅延は何件発生しましたか。
+  gold_sql: |
+    SELECT COUNT(*)
+    FROM delays d
+    JOIN lines l ON l.line_id = d.line_id
+    WHERE d.cause = '大雨' AND l.opened_year < 1950
+
+- id: transit-019
+  schema_id: transit
+  difficulty_tag: L4
+  question_en: How many delays were recorded on lines operated by Hokusei Railway (北星鉄道)?
+  question_ja: 北星鉄道が運営する路線で記録された遅延は全部で何件ですか。
+  gold_sql: |
+    SELECT COUNT(*)
+    FROM delays d
+    JOIN lines l ON l.line_id = d.line_id
+    JOIN operators op ON op.operator_id = l.operator_id
+    WHERE op.name_ja = '北星鉄道'
+
+- id: transit-020
+  schema_id: transit
+  difficulty_tag: L4
+  question_en: How many different stations are served by the lines of Minato Electric Railway (みなと電鉄)? A station on several of its lines counts once; include closed stations and inactive lines.
+  question_ja: みなと電鉄の路線が通る駅は、重複を除いて何駅ありますか。複数の路線にまたがる駅は1駅と数え、廃止駅・廃止路線も含めます。
+  gold_sql: |
+    SELECT COUNT(DISTINCT ls.station_id)
+    FROM line_stations ls
+    JOIN lines l ON l.line_id = ls.line_id
+    JOIN operators op ON op.operator_id = l.operator_id
+    WHERE op.name_ja = 'みなと電鉄'
+
+- id: transit-021
+  schema_id: transit
+  difficulty_tag: L4
+  question_en: How many unmanned stations are on the Fukuno Line (福野線)? Count closed stations too.
+  question_ja: 福野線の駅のうち無人駅はいくつ？廃止駅も含めて。
+  gold_sql: |
+    SELECT COUNT(*)
+    FROM line_stations ls
+    JOIN lines l ON l.line_id = ls.line_id
+    JOIN stations s ON s.station_id = ls.station_id
+    WHERE l.name_ja = '福野線' AND s.is_unmanned = 1
+
+- id: transit-022
+  schema_id: transit
+  difficulty_tag: L4
+  question_en: How many stations are on three or more lines?
+  question_ja: 3路線以上が乗り入れている駅は何駅ありますか。
+  gold_sql: |
+    SELECT COUNT(*) FROM (
+      SELECT station_id FROM line_stations
+      GROUP BY station_id
+      HAVING COUNT(*) >= 3
+    )
+
+- id: transit-023
+  schema_id: transit
+  difficulty_tag: L4
+  question_en: Which operator's lines had the most total delay minutes in 2024? Return the operator ID and the total minutes.
+  question_ja: 2024年の遅延時間の合計がいちばん大きかった事業者はどこですか。事業者IDと合計遅延時間（分）を答えてください。
+  gold_sql: |
+    SELECT l.operator_id, SUM(d.delay_minutes) AS minutes
+    FROM delays d
+    JOIN lines l ON l.line_id = d.line_id
+    WHERE d.occurred_on >= '2024-01-01' AND d.occurred_on < '2025-01-01'
+    GROUP BY l.operator_id
+    ORDER BY minutes DESC
+    LIMIT 1
+
+- id: transit-024
+  schema_id: transit
+  difficulty_tag: L5
+  question_en: Which station is the terminal of the Aoshima Line (青島線), meaning the one with the highest sequence number on that line? Return the station ID and its distance from the origin in metres.
+  question_ja: 青島線の終点（その路線で順序番号がいちばん大きい駅）はどの駅ですか。駅IDと起点からの距離（メートル）を答えてください。
+  gold_sql: |
+    SELECT ls.station_id, ls.distance_m
+    FROM line_stations ls
+    JOIN lines l ON l.line_id = ls.line_id
+    WHERE l.name_ja = '青島線'
+      AND ls.seq = (SELECT MAX(ls2.seq) FROM line_stations ls2 WHERE ls2.line_id = ls.line_id)
+
+- id: transit-025
+  schema_id: transit
+  difficulty_tag: L5
+  question_en: How many active lines have no limited express service at all?
+  question_ja: 営業中の路線のうち、特急がまったく運行されていない路線は何路線ありますか。
+  gold_sql: |
+    SELECT COUNT(*) FROM lines l
+    WHERE l.is_active = 1
+      AND NOT EXISTS (
+        SELECT 1 FROM services sv
+        WHERE sv.line_id = l.line_id AND sv.service_type = 'limited_express'
+      )

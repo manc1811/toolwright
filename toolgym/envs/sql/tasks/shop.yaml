@@ -1,0 +1,285 @@
+# Seed tasks for the `shop` schema (Phase 1).
+# Authoring rules: the question states every filter and names the output columns;
+# no relative dates; no answers that are floats, empty, 0 or 1; where a name could be
+# ambiguous or exists in two languages, the answer is an ID or code.
+# difficulty_tag: L1 one table, filter/aggregate - L2 one table with grouping,
+# ordering or text dates - L3 two-table join - L4 three or more tables, HAVING,
+# COUNT DISTINCT - L5 nested query, anti-join, correlated subquery.
+
+- id: shop-001
+  schema_id: shop
+  difficulty_tag: L1
+  question_en: How many customers registered during 2023? Count customers who have since withdrawn too.
+  question_ja: 2023年に会員登録した顧客は全部で何人ですか。すでに退会した人も含めて数えてください。
+  gold_sql: |
+    SELECT COUNT(*) FROM customers
+    WHERE registered_on >= '2023-01-01' AND registered_on < '2024-01-01'
+
+- id: shop-002
+  schema_id: shop
+  difficulty_tag: L1
+  question_en: Among products that have not been discontinued, what is the highest list price in yen?
+  question_ja: 販売終了になっていない商品の中で、いちばん高い定価は何円ですか。
+  gold_sql: |
+    SELECT MAX(list_price) FROM products WHERE is_discontinued = 0
+
+- id: shop-003
+  schema_id: shop
+  difficulty_tag: L1
+  question_en: How many orders ended up being returned?
+  question_ja: 返品になった注文は全部で何件ありますか。
+  gold_sql: |
+    SELECT COUNT(*) FROM orders WHERE status = 'returned'
+
+- id: shop-004
+  schema_id: shop
+  difficulty_tag: L1
+  question_en: How many customers have no email address on file? Include withdrawn customers.
+  question_ja: メールアドレスが登録されていない顧客の人数（退会済みも含む）
+  gold_sql: |
+    SELECT COUNT(*) FROM customers WHERE email IS NULL
+
+- id: shop-005
+  schema_id: shop
+  difficulty_tag: L2
+  question_en: For customers who have not withdrawn, how many are there in each membership rank? Return the rank and the number of customers.
+  question_ja: 退会していない顧客について、会員ランクごとの人数を教えてください。会員ランクと人数の組で答えてください。
+  gold_sql: |
+    SELECT member_rank, COUNT(*) FROM customers
+    WHERE withdrawn_at IS NULL
+    GROUP BY member_rank
+
+- id: shop-006
+  schema_id: shop
+  difficulty_tag: L2
+  question_en: Which month of 2024 had the most orders, counting every status? Return the month as YYYY-MM and the number of orders.
+  question_ja: 2024年で注文件数がいちばん多かったのは何月ですか。ステータスは問いません。その月（YYYY-MM形式）と件数を答えてください。
+  gold_sql: |
+    SELECT substr(ordered_at, 1, 7) AS month, COUNT(*) AS orders
+    FROM orders
+    WHERE ordered_at >= '2024-01-01' AND ordered_at < '2025-01-01'
+    GROUP BY month
+    ORDER BY orders DESC
+    LIMIT 1
+
+- id: shop-007
+  schema_id: shop
+  difficulty_tag: L2
+  question_en: How many orders were placed on 5 March 2024, counting every status?
+  question_ja: 2024年3月5日に受け付けた注文って何件？ステータスは全部含めて。
+  gold_sql: |
+    SELECT COUNT(*) FROM orders
+    WHERE ordered_at >= '2024-03-05' AND ordered_at < '2024-03-06'
+
+- id: shop-008
+  schema_id: shop
+  difficulty_tag: L2
+  question_en: For each discount amount that coupons offer, how many coupons are there? Return the discount in yen and the number of coupons, largest discount first.
+  question_ja: クーポンの値引き額ごとに、クーポンが何種類あるかを集計してください。値引き額（円）と種類数を、値引き額の大きい順に答えてください。
+  gold_sql: |
+    SELECT discount_yen, COUNT(*) FROM coupons
+    GROUP BY discount_yen
+    ORDER BY discount_yen DESC
+
+- id: shop-009
+  schema_id: shop
+  difficulty_tag: L2
+  question_en: What are the three most expensive products that are still on sale? Return the product ID and the list price, most expensive first.
+  question_ja: 現在も販売中の商品のうち、定価が高い上位3商品を教えてください。商品IDと定価を、高い順に答えてください。
+  gold_sql: |
+    SELECT product_id, list_price FROM products
+    WHERE is_discontinued = 0
+    ORDER BY list_price DESC
+    LIMIT 3
+
+- id: shop-010
+  schema_id: shop
+  difficulty_tag: L2
+  question_en: Which product has received the most reviews? Return the product ID and the number of reviews.
+  question_ja: レビュー件数がいちばん多い商品はどれですか。商品IDとレビュー件数を答えてください。
+  gold_sql: |
+    SELECT product_id, COUNT(*) AS reviews FROM reviews
+    GROUP BY product_id
+    ORDER BY reviews DESC
+    LIMIT 1
+
+- id: shop-011
+  schema_id: shop
+  difficulty_tag: L3
+  question_en: How many customers live in Osaka Prefecture? Exclude withdrawn customers.
+  question_ja: 大阪府在住の顧客は何人いますか。退会済みの顧客は除いてください。
+  gold_sql: |
+    SELECT COUNT(*)
+    FROM customers c
+    JOIN prefectures p ON p.pref_code = c.pref_code
+    WHERE p.name_ja = '大阪府' AND c.withdrawn_at IS NULL
+
+- id: shop-012
+  schema_id: shop
+  difficulty_tag: L3
+  question_en: What were total sales in yen for orders placed in 2024? Use the unit price at order time multiplied by quantity, exclude cancelled and returned orders, and ignore coupon discounts.
+  question_ja: 2024年に受け付けた注文の売上合計は何円ですか。金額は注文時の単価×数量で計算し、キャンセルまたは返品になった注文は除いてください。クーポンによる値引きは考えなくて構いません。
+  gold_sql: |
+    SELECT SUM(oi.quantity * oi.unit_price)
+    FROM order_items oi
+    JOIN orders o ON o.order_id = oi.order_id
+    WHERE o.ordered_at >= '2024-01-01' AND o.ordered_at < '2025-01-01'
+      AND o.status NOT IN ('cancelled', 'returned')
+
+- id: shop-013
+  schema_id: shop
+  difficulty_tag: L3
+  question_en: How many reviews with a rating of 5 were written by customers whose membership rank is gold? Include withdrawn customers.
+  question_ja: 会員ランクがゴールドの顧客が書いた星5のレビューは何件ありますか。退会済みの顧客が書いたものも含めます。
+  gold_sql: |
+    SELECT COUNT(*)
+    FROM reviews r
+    JOIN customers c ON c.customer_id = r.customer_id
+    WHERE r.rating = 5 AND c.member_rank = 'gold'
+
+- id: shop-014
+  schema_id: shop
+  difficulty_tag: L3
+  question_en: How many orders used a coupon worth 1,000 yen or more? Count every order status.
+  question_ja: 値引き額が1,000円以上のクーポンを使った注文は何件ありますか。ステータスは問いません。
+  gold_sql: |
+    SELECT COUNT(*)
+    FROM orders o
+    JOIN coupons cp ON cp.coupon_id = o.coupon_id
+    WHERE cp.discount_yen >= 1000
+
+- id: shop-015
+  schema_id: shop
+  difficulty_tag: L3
+  question_en: How many delivered orders were shipped to a prefecture other than the one the customer lives in?
+  question_ja: 配達済みの注文のうち、配送先の都道府県が顧客の居住地の都道府県と異なるものは何件ありますか。
+  gold_sql: |
+    SELECT COUNT(*)
+    FROM orders o
+    JOIN customers c ON c.customer_id = o.customer_id
+    WHERE o.status = 'delivered' AND o.ship_pref_code <> c.pref_code
+
+- id: shop-016
+  schema_id: shop
+  difficulty_tag: L3
+  question_en: What is the total quantity ordered, across every order status, of products whose name contains 'ギフトセット'?
+  question_ja: 商品名に「ギフトセット」を含む商品の注文数量の合計（全ステータス）
+  gold_sql: |
+    SELECT SUM(oi.quantity)
+    FROM order_items oi
+    JOIN products p ON p.product_id = oi.product_id
+    WHERE p.name LIKE '%ギフトセット%'
+
+- id: shop-017
+  schema_id: shop
+  difficulty_tag: L3
+  question_en: How many gold-rank customers live in the Kanto region? Exclude withdrawn customers.
+  question_ja: 関東地方に住んでいるゴールド会員は何人いますか。退会済みの顧客は除きます。
+  gold_sql: |
+    SELECT COUNT(*)
+    FROM customers c
+    JOIN prefectures p ON p.pref_code = c.pref_code
+    WHERE p.region_en = 'Kanto' AND c.member_rank = 'gold' AND c.withdrawn_at IS NULL
+
+- id: shop-018
+  schema_id: shop
+  difficulty_tag: L3
+  question_en: How many order lines, across every order status, were sold at a unit price lower than the product's current list price?
+  question_ja: 注文時の単価が、その商品の現在の定価より安かった注文明細は何行ありますか。注文のステータスは問いません。
+  gold_sql: |
+    SELECT COUNT(*)
+    FROM order_items oi
+    JOIN products p ON p.product_id = oi.product_id
+    WHERE oi.unit_price < p.list_price
+
+- id: shop-019
+  schema_id: shop
+  difficulty_tag: L4
+  question_en: Grouping 2024 sales by shipping-destination prefecture (unit price at order time times quantity, cancelled and returned orders excluded), which three prefectures rank highest? Return the prefecture code and its sales in yen, highest first.
+  question_ja: 2024年の売上（注文時の単価×数量、キャンセル・返品を除く）を配送先の都道府県別に集計したとき、上位3都道府県はどこですか。都道府県コードと売上額（円）を、売上の多い順に答えてください。
+  gold_sql: |
+    SELECT o.ship_pref_code, SUM(oi.quantity * oi.unit_price) AS sales
+    FROM orders o
+    JOIN order_items oi ON oi.order_id = o.order_id
+    WHERE o.ordered_at >= '2024-01-01' AND o.ordered_at < '2025-01-01'
+      AND o.status NOT IN ('cancelled', 'returned')
+    GROUP BY o.ship_pref_code
+    ORDER BY sales DESC
+    LIMIT 3
+
+- id: shop-020
+  schema_id: shop
+  difficulty_tag: L4
+  question_en: How many customers have at least five orders that were not cancelled? Exclude withdrawn customers.
+  question_ja: キャンセルされていない注文が5件以上ある顧客は何人いますか。退会済みの顧客は対象外とします。
+  gold_sql: |
+    SELECT COUNT(*) FROM (
+      SELECT o.customer_id
+      FROM orders o
+      JOIN customers c ON c.customer_id = o.customer_id
+      WHERE c.withdrawn_at IS NULL AND o.status <> 'cancelled'
+      GROUP BY o.customer_id
+      HAVING COUNT(*) >= 5
+    )
+
+- id: shop-021
+  schema_id: shop
+  difficulty_tag: L4
+  question_en: What is the total quantity sold of products in the Coffee category (コーヒー), counting delivered orders only?
+  question_ja: 「コーヒー」カテゴリの商品について、配達済みの注文での販売数量の合計はいくつですか。
+  gold_sql: |
+    SELECT SUM(oi.quantity)
+    FROM order_items oi
+    JOIN orders o ON o.order_id = oi.order_id
+    JOIN products p ON p.product_id = oi.product_id
+    JOIN categories c ON c.category_id = p.category_id
+    WHERE c.name_en = 'Coffee' AND o.status = 'delivered'
+
+- id: shop-022
+  schema_id: shop
+  difficulty_tag: L4
+  question_en: Which top-level category has the highest total sales, summing its subcategories? Use the unit price at order time times quantity, exclude cancelled and returned orders, and cover all years. Return the category ID and the sales in yen.
+  question_ja: サブカテゴリを合算した大分類ごとの売上で、いちばん売上が多い大分類はどれですか。金額は注文時の単価×数量、キャンセル・返品の注文は除外、期間は全期間です。カテゴリIDと売上額（円）を答えてください。
+  gold_sql: |
+    SELECT c.parent_id, SUM(oi.quantity * oi.unit_price) AS sales
+    FROM order_items oi
+    JOIN orders o ON o.order_id = oi.order_id
+    JOIN products p ON p.product_id = oi.product_id
+    JOIN categories c ON c.category_id = p.category_id
+    WHERE o.status NOT IN ('cancelled', 'returned')
+    GROUP BY c.parent_id
+    ORDER BY sales DESC
+    LIMIT 1
+
+- id: shop-023
+  schema_id: shop
+  difficulty_tag: L4
+  question_en: Among customers who live in Tokyo and have not withdrawn, how many have at least one delivered order?
+  question_ja: 東京都在住で退会していない顧客のうち、配達済みの注文が1件以上ある人は何人ですか。
+  gold_sql: |
+    SELECT COUNT(DISTINCT c.customer_id)
+    FROM customers c
+    JOIN prefectures p ON p.pref_code = c.pref_code
+    JOIN orders o ON o.customer_id = c.customer_id
+    WHERE p.name_en = 'Tokyo' AND c.withdrawn_at IS NULL AND o.status = 'delivered'
+
+- id: shop-024
+  schema_id: shop
+  difficulty_tag: L5
+  question_en: How many products that are still on sale have never been ordered, whatever the order status?
+  question_ja: 現在販売中の商品のうち、これまで一度も注文されたことがないものは何点ありますか。注文のステータスは問いません。
+  gold_sql: |
+    SELECT COUNT(*) FROM products p
+    WHERE p.is_discontinued = 0
+      AND NOT EXISTS (SELECT 1 FROM order_items oi WHERE oi.product_id = p.product_id)
+
+- id: shop-025
+  schema_id: shop
+  difficulty_tag: L5
+  question_en: How many products have a list price higher than the average list price of their own category? Count discontinued products too.
+  question_ja: 定価が、同じカテゴリの商品の平均定価より高い商品は何点ありますか。販売終了の商品も含めて数えてください。
+  gold_sql: |
+    SELECT COUNT(*) FROM products p
+    WHERE p.list_price > (
+      SELECT AVG(p2.list_price) FROM products p2 WHERE p2.category_id = p.category_id
+    )
