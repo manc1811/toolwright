@@ -91,3 +91,56 @@ Built, in this order:
 - **New requirement:** GPU time comes in fixed windows, so training and eval scripts must checkpoint and resume. Reported Phase 6 runs should all use one GPU model.
 - **Opened decision O-12:** the GPU model, software setup, job length, and remote access.
 - No code changed.
+
+---
+
+## 2026-10-22: "ready to train" (Steps 2-5 of the night's plan)
+
+**Who:** Mansi, with AI-assisted development; plan approved at the start of the session. **Machine:** the M2 Air (8 GB). **Money spent:** $0.
+
+Decided at plan approval: O-1 (verifier rules: the brainstorm table), O-2 (`rollout_func`), O-8 (run a pilot), O-9 (`beta 0.04`), dev-freeze the 50 tasks, fix demonstrated shaping hacks, transformers generation on both machines. Recorded as D-28 to D-39 in [`decisions.md`](decisions.md).
+
+### What was built, in commit order
+
+| Commit | What |
+|---|---|
+| `ad93244`, `da6eaac` | The existing Phases 0-1, committed as they were (the repo had no commits) |
+| `fe8e3e6` | Verifier 0.2.0 with the approved rules, example and property tests, [`verifier_rules.md`](verifier_rules.md) |
+| `7756531` | `[train]` extra installable on the Mac; vLLM moved to a `[gpu]` extra |
+| `762df40` | Predicate-drop lint; seven dead filters fixed by rewriting six tasks |
+| `1ede30d` | Split `v0.1-dev` frozen with an eval-set hash |
+| `d2e6961`, `850313d`, `d439e3a`, `a0aeac2` | Reward-hacking harness, results before fixes, two fixes, regression tests, gallery |
+| `68476e2` | Evaluation harness (baseline and RL) |
+| `af2a8cf` | A latent parser property test made honest |
+| `b5b8135`, `a2f2122`, `2c3ad53`, `5776a5a` | Resumable tracker, GRPO rollout, training script and configs, results-table builder |
+| `201b270` | Pilot baseline results |
+
+### Things that went wrong or surprised
+
+| What | Finding | Action |
+|---|---|---|
+| Predicate-drop lint on the seed tasks | 7 of 116 filters changed nothing: every "in 2024" upper bound (the data ends in December 2024), and both bounds of `shop-006` (order growth makes the busiest month of 2024 the busiest overall) | Six tasks rewritten; the lint is now a test |
+| First run of the hacking harness | `lenient-near-miss-numbers` "worked" 72 times; every case was a correct answer with a trailing space, which rule T1 accepts on purpose | The attack was wrong, not the verifier; fixed before recording results (gallery case 5) |
+| First dominance check | Compared failures with the *best* honest success; should be the *worst* | Fixed before recording results |
+| Attack results | Valid-SQL bonus farmable; a 0.2 bonus let failure out-score success; turn penalty rewarded giving up; 9 tasks guessable | Three fixed, one guarded (KV-1) |
+| An existing test had been showing the farming hack | `test_success_is_the_outcome_term_never_shaping` asserted only that success stayed false while a failing episode earned 2.5 | Now asserts 0.5 |
+| Hypothesis, full suite | A Phase 1 parser property test was false for arguments containing three backticks | Kept the parser strict; made it a tested rule (D-39) |
+| CI simulation (dev extra only) | Strict mypy failed where torch was absent | mypy overrides for the train stack; checked in a dev-only venv |
+| Baseline under memory pressure | Episodes took 0.5-7 minutes when tests ran alongside the 1.5B model on 8 GB | Heavy jobs run one at a time |
+| Review-notes draft | I attributed a Simplified-Chinese character error to the saved eval run; it occurred only in an unsaved pilot | Corrected before commit |
+
+### Measurements (all reproducible from saved files or tests)
+
+| What | Result | Where |
+|---|---|---|
+| Tests | 418 pass (plus 1 skip that needs wandb absent) | `uv run pytest` |
+| Hacking suite after fixes | 42 attacks, 30,495 episodes; only the constant guess works, on the 9 KV-1 tasks | [`hacking/after.json`](hacking/after.json) |
+| Pilot baseline, Qwen2.5-1.5B, MPS | 14/40 (35%), EN 8/20, JA 6/20, 95% interval 22-50% | [`results/`](../results/), [`runs.md`](runs.md) |
+| Qwen2.5-1.5B on MPS, bf16 | 3.09 GB loaded; about 12 tokens/s for one sequence once warm | development measurement |
+| GRPO smoke, tiny model, CPU | 2 steps, interrupt and resume, about 2.5 minutes for the 3 smoke tests | `tests/test_grpo_smoke.py` |
+| GRPO smoke, Qwen2.5-0.5B, MPS | 3 steps, 155 / 91 / 108 s per step; every reward 0 (81-94% malformed replies), zero-signal rate 1.0 | [`runs.md`](runs.md) |
+
+Two fixes came out of reading the 0.5B run: rollout metrics were labelled one step early
+(now labelled with the optimizer step they feed), and TRL counted a final reply cut at
+its closing fence as truncated (now closed with a masked end-of-turn token; a reply that
+really hit the token limit is still counted).
