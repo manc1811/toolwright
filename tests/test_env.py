@@ -252,20 +252,33 @@ def test_each_shaping_term_pays_exactly_as_documented(cache_dir: Path) -> None:
                 call("inspect_schema", table="nope"),  # failed inspection: no credit
                 call("inspect_schema"),  # first successful inspection, before any SQL
                 call("inspect_schema", table="customers"),  # credit is paid once only
-                "not a tool call",  # malformed: only the turn penalty
+                "not a tool call",  # malformed: still counts as a turn
                 call("execute_sql", query="SELECT nope"),  # failed query: no bonus
-                call("execute_sql", query="SELECT 1"),  # valid query: bonus
+                call("execute_sql", query="SELECT 1"),  # first valid query: bonus
+                call("execute_sql", query="SELECT 2"),  # bonus is paid once only
                 call("final_answer", answer="347"),
             ],
         )
     terms = [info["reward_terms"] for _, _, _, info in steps]
-    assert [t["schema_inspection_credit"] for t in terms] == [0, 0.2, 0, 0, 0, 0, 0]
-    assert [t["valid_sql_bonus"] for t in terms] == [0, 0, 0, 0, 0, 0.1, 0]
-    assert [t["turn_penalty"] for t in terms] == [-0.05] * 7
-    assert [t["outcome"] for t in terms] == [0, 0, 0, 0, 0, 0, 1.0]
+    assert [t["schema_inspection_credit"] for t in terms] == [0, 0.2, 0, 0, 0, 0, 0, 0]
+    assert [t["valid_sql_bonus"] for t in terms] == [0, 0, 0, 0, 0, 0.1, 0, 0]
+    # Success: the penalty for all eight turns is charged at the end.
+    assert [t["turn_penalty"] for t in terms] == [0] * 7 + [pytest.approx(-8 * 0.05)]
+    assert [t["outcome"] for t in terms] == [0, 0, 0, 0, 0, 0, 0, 1.0]
     final = steps[-1][3]
-    assert final["episode_reward"] == pytest.approx(1.0 + 0.1 + 0.2 - 7 * 0.05)
+    assert final["episode_reward"] == pytest.approx(1.0 + 0.1 + 0.2 - 8 * 0.05)
     assert final["success"] is True
+
+
+def test_turn_penalty_is_not_charged_on_failure(cache_dir: Path) -> None:
+    with ToolGymEnv(reward=RewardConfig(turn_penalty=0.05), cache_dir=cache_dir) as env:
+        env.reset(OSAKA)
+        steps = play(env, [call("inspect_schema"), call("final_answer", answer="0")])
+        assert steps[-1][3]["episode_reward"] == 0.0
+        env.reset(OSAKA)
+        steps = play(env, ["garbage"] * env.turn_cap)
+        assert steps[-1][3]["terminated_by"] == "turn_cap"
+        assert steps[-1][3]["episode_reward"] == 0.0
 
 
 def test_no_inspection_credit_after_sql_has_been_tried(cache_dir: Path) -> None:
@@ -283,9 +296,30 @@ def test_success_is_the_outcome_term_never_shaping(cache_dir: Path) -> None:
         play(env, [call("execute_sql", query="SELECT 1")] * 5)
         _, _, _, info = env.step(call("final_answer", answer="0"))
         record = env.episode_record()
-    assert info["episode_reward"] == pytest.approx(2.5)
+    # Before the once-per-episode fix this failing episode earned 2.5.
+    assert info["episode_reward"] == pytest.approx(0.5)
     assert info["success"] is False
     assert record.success is False
+
+
+@pytest.mark.parametrize(
+    "config",
+    [
+        RewardConfig(valid_sql_bonus=0.6, schema_inspection_credit=0.4),
+        RewardConfig(valid_sql_bonus=0.1, turn_penalty=0.125),  # 1 - 8 * 0.125 = 0
+        RewardConfig(schema_inspection_credit=0.5, turn_penalty=0.07),
+    ],
+)
+def test_configs_where_failure_can_match_success_are_refused(config: RewardConfig) -> None:
+    with pytest.raises(ValueError, match="shaping must stay below the outcome"):
+        ToolGymEnv(reward=config)
+
+
+def test_dominance_bound_depends_on_the_turn_cap() -> None:
+    config = RewardConfig(schema_inspection_credit=0.3, turn_penalty=0.05)
+    config.check_success_dominates(turn_cap=8)  # 0.3 < 0.6
+    with pytest.raises(ValueError, match="shaping must stay below the outcome"):
+        config.check_success_dominates(turn_cap=16)  # 0.3 >= 0.2
 
 
 # --- the audit record -----------------------------------------------------------------

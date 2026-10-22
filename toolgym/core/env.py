@@ -115,6 +115,7 @@ class _State:
     totals: dict[str, float] = field(default_factory=empty_terms)
     sql_attempted: bool = False
     inspection_credited: bool = False
+    sql_bonus_paid: bool = False
     terminated_by: TerminatedBy | None = None
     final_answer: str | None = None
     verdict: verifier.Verdict | None = None
@@ -135,6 +136,7 @@ class ToolGymEnv:
     ) -> None:
         if turn_cap < 1:
             raise ValueError("turn_cap must be >= 1")
+        (reward or RewardConfig()).check_success_dominates(turn_cap)
         self._tasks = tuple(tasks) if tasks is not None else load_tasks()
         self._tasks_by_id = {task.task_id: task for task in self._tasks}
         self._turn_cap = turn_cap
@@ -224,8 +226,6 @@ class ToolGymEnv:
 
         index = len(state.turns) + 1
         terms = empty_terms()
-        if self._reward.turn_penalty:
-            terms[TURN_PENALTY] = -self._reward.turn_penalty
         detail: dict[str, Any] = {}
         call: ToolCall | None = None
 
@@ -240,6 +240,11 @@ class ToolGymEnv:
         if state.terminated_by is None and index >= self._turn_cap:
             state.terminated_by = "turn_cap"
             text += "\n\nTurn limit reached. The episode is over."
+        if state.verdict is not None and state.verdict.correct and self._reward.turn_penalty:
+            # The turn penalty is charged only on success, for every turn used, at the
+            # end. Charging failures too made a fast wrong answer score higher than a
+            # slow honest attempt (reward_hacking_gallery.md, case 4).
+            terms[TURN_PENALTY] = -self._reward.turn_penalty * index
         turns_remaining = 0 if state.terminated_by else self._turn_cap - index
         if state.terminated_by is None:
             text += f"\n\n[turns left: {turns_remaining}]"
@@ -304,7 +309,11 @@ class ToolGymEnv:
                 result = backend.executor.execute(call.args["query"])
             except ExecError as exc:
                 return f"tool_error:{exc.code}", f"Error: {exc.message}"
-            terms[VALID_SQL_BONUS] = self._reward.valid_sql_bonus
+            if not state.sql_bonus_paid:
+                # Paid once per episode. Paying per query let a policy farm reward by
+                # repeating any valid query (reward_hacking_gallery.md, case 2).
+                state.sql_bonus_paid = True
+                terms[VALID_SQL_BONUS] = self._reward.valid_sql_bonus
             detail.update(
                 row_count=len(result.rows), truncated=result.truncated, vm_steps=result.vm_steps
             )
