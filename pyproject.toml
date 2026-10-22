@@ -34,12 +34,21 @@ dev = [
     "build>=1.2",
 ]
 # The GRPO training stack. Quarantined here so `pip install toolgym` never pulls it in.
-# trl is pinned exactly: its multi-turn rollout hooks are marked experimental upstream.
-# vLLM publishes Linux wheels only, hence the platform marker.
+# Everything in [train] installs and runs on a Mac (CPU or MPS); the baseline, the
+# training loop and the smoke tests all use it.
+# trl is pinned exactly: its rollout_func hook is marked experimental upstream.
 train = [
     "trl==1.14.1",
+    "torch>=2.6",
+    "transformers>=5.2.0",
+    "accelerate>=1.4.0",
     "peft>=0.13.0",
+    "datasets>=3.0",
     "wandb>=0.18",
+]
+# CUDA-only speed-ups for the GPU server. Never required: every code path works without
+# them. vLLM publishes Linux wheels only, hence the platform marker.
+gpu = [
     "vllm>=0.20.0,<=0.30.0; sys_platform == 'linux'",
 ]
 
