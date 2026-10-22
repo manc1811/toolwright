@@ -1,0 +1,50 @@
+# Phase 4: the first real GRPO run. Pure outcome reward (every shaping term off), as the
+# plan specifies. Change one variable at a time from here; each change is a new file.
+#
+# Deliberate departures from TRL 1.14.1 defaults, each a decision on record:
+#   beta 0.04 (TRL default 0.0 = no KL term). The plan asks for a KL penalty to the
+#     reference model; with LoRA the reference is the base model with the adapter off,
+#     so it costs one extra forward pass, no extra memory for weights. (Decision O-9.)
+#   learning_rate 1e-5 (TRL default 1e-6, sized for full fine-tuning; LoRA needs more).
+# Kept at TRL defaults: loss_type "dapo", scale_rewards "group", epsilon 0.2.
+#
+# One optimizer step = 32 episodes = 4 tasks x 8 rollouts each (G = 8).
+# Memory and runtime on a 24 GB GPU are ESTIMATES until the first run is timed:
+# see docs/RUN_ON_GPU.md.
+run_name: grpo-1.5b-outcome-seed0
+seed: 0
+model:
+  id: Qwen/Qwen2.5-1.5B-Instruct
+  revision: 989aa7980e4cf806f80c7fef2b1adb7bc71aa306
+  dtype: bfloat16
+lora:
+  r: 16
+  alpha: 32
+  dropout: 0.0
+  target_modules: [q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj]
+env:
+  split: v0.1-dev
+  langs: [en, ja]
+  turn_cap: 8
+  reward: {valid_sql_bonus: 0.0, schema_inspection_credit: 0.0, turn_penalty: 0.0}
+rollout:
+  max_new_tokens: 256
+  max_episode_tokens: 4096
+  temperature: 1.0
+grpo:
+  num_generations: 8
+  per_device_train_batch_size: 2
+  gradient_accumulation_steps: 16
+  learning_rate: 1.0e-5
+  beta: 0.04
+  max_steps: 300
+  gradient_checkpointing: true
+  bf16: true
+training:
+  device: auto
+  output_root: runs
+  logging_steps: 1
+  save_steps: 10
+  save_total_limit: 3
+  transcript_every: 10
+  wandb: false

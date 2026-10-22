@@ -1,0 +1,40 @@
+# GPU smoke test: the Phase 4 config at full size (1.5B, G=8, 32 episodes per step),
+# for 2 steps only. Run it first on the server to measure seconds per step and peak
+# memory before starting the real run. Not a result.
+run_name: smoke-gpu-1.5b
+seed: 0
+model:
+  id: Qwen/Qwen2.5-1.5B-Instruct
+  revision: 989aa7980e4cf806f80c7fef2b1adb7bc71aa306
+  dtype: bfloat16
+lora:
+  r: 16
+  alpha: 32
+  dropout: 0.0
+  target_modules: [q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj]
+env:
+  split: v0.1-dev
+  langs: [en, ja]
+  turn_cap: 8
+  reward: {valid_sql_bonus: 0.0, schema_inspection_credit: 0.0, turn_penalty: 0.0}
+rollout:
+  max_new_tokens: 256
+  max_episode_tokens: 4096
+  temperature: 1.0
+grpo:
+  num_generations: 8
+  per_device_train_batch_size: 2
+  gradient_accumulation_steps: 16
+  learning_rate: 1.0e-5
+  beta: 0.04
+  max_steps: 2
+  gradient_checkpointing: true
+  bf16: true
+training:
+  device: auto
+  output_root: runs
+  logging_steps: 1
+  save_steps: 1
+  save_total_limit: 3
+  transcript_every: 10
+  wandb: false

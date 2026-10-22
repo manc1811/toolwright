@@ -1,0 +1,39 @@
+# Mac smoke test with a real instruction-tuned model (Qwen2.5-0.5B-Instruct) on Apple
+# MPS: a few GRPO steps, to see real tool calls, non-zero rewards and a real loss.
+# Not a result. Needs --allow-unaudited-verifier while the verifier is unaudited.
+run_name: smoke-mac-0.5b
+seed: 0
+model:
+  id: Qwen/Qwen2.5-0.5B-Instruct
+  revision: 7ae557604adf67be50417f59c2c2f167def9a775
+  dtype: float32
+lora:
+  r: 16
+  alpha: 32
+  dropout: 0.0
+  target_modules: [q_proj, k_proj, v_proj, o_proj, gate_proj, up_proj, down_proj]
+env:
+  split: v0.1-dev
+  langs: [en, ja]
+  turn_cap: 4
+  reward: {valid_sql_bonus: 0.0, schema_inspection_credit: 0.0, turn_penalty: 0.0}
+rollout:
+  max_new_tokens: 128
+  max_episode_tokens: 2048
+  temperature: 1.0
+grpo:
+  num_generations: 4
+  per_device_train_batch_size: 1
+  gradient_accumulation_steps: 4
+  learning_rate: 1.0e-5
+  beta: 0.04
+  max_steps: 3
+  gradient_checkpointing: true
+training:
+  device: auto
+  output_root: runs
+  logging_steps: 1
+  save_steps: 1
+  save_total_limit: 2
+  transcript_every: 1
+  wandb: false

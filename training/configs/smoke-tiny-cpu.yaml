@@ -1,0 +1,37 @@
+# Smoke test: proves the GRPO loop runs end to end (rollout, reward, loss, checkpoint,
+# resume). Uses a tiny model with RANDOM weights, so rewards are all 0 and nothing is
+# learned. Runs on CPU in about a minute; used by tests/test_grpo_smoke.py.
+run_name: smoke-tiny-cpu
+seed: 0
+model:
+  id: trl-internal-testing/tiny-Qwen2ForCausalLM-2.5
+  dtype: float32
+lora:
+  r: 4
+  alpha: 8
+  dropout: 0.0
+  target_modules: [q_proj, v_proj]
+env:
+  split: v0.1-dev
+  langs: [en]
+  turn_cap: 2
+  reward: {valid_sql_bonus: 0.0, schema_inspection_credit: 0.0, turn_penalty: 0.0}
+rollout:
+  max_new_tokens: 16
+  max_episode_tokens: 1024
+  temperature: 1.0
+grpo:
+  num_generations: 2
+  per_device_train_batch_size: 2
+  gradient_accumulation_steps: 1
+  learning_rate: 1.0e-4
+  beta: 0.04
+  max_steps: 2
+training:
+  device: cpu
+  output_root: runs
+  logging_steps: 1
+  save_steps: 1
+  save_total_limit: 2
+  transcript_every: 1
+  wandb: false
