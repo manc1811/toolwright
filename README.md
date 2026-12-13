@@ -5,9 +5,10 @@ questions about a SQLite database by calling tools, and a programmatic verifier 
 whether the final answer is right. Built to train small models with GRPO against
 verifiable rewards, and to document honestly how they try to cheat.
 
-> **Status: pre-alpha (Phases 0-1 of 8).** The environment core runs and is tested.
-> The verifier is a strict placeholder that has **not** been audited, so nothing has
-> been trained and there are no results yet. Current state: [`docs/STATUS.md`](docs/STATUS.md).
+> **Status: pre-alpha, ready to train.** The environment, verifier, reward-hacking tests,
+> evaluation harness and GRPO training script are built and tested (418 tests, CI on Linux
+> and macOS). The verifier has **not** yet been hand-audited, so nothing has been trained
+> for real and there are no reportable results. Current state: [`docs/STATUS.md`](docs/STATUS.md).
 
 ## What is in the box today
 
@@ -20,6 +21,15 @@ verifiable rewards, and to document honestly how they try to cheat.
   never a crash and never a best-effort guess.
 - A sandboxed, read-only SQL executor with a deterministic work budget and a row cap.
 - An audit record for every episode, and a markdown transcript renderer.
+- A verifier with written, property-tested comparison rules
+  ([`docs/verifier_rules.md`](docs/verifier_rules.md)), and a lint proving every filter
+  in every gold query changes its answer.
+- A frozen train/eval split whose eval set is pinned by a hash.
+- 42 reward-hacking attacks run as tests on every commit; what they found is in the
+  [reward-hacking gallery](docs/reward_hacking_gallery.md).
+- Outside the package: an evaluation harness for a prompted baseline or a trained adapter
+  (`scripts/evaluate.py`), GRPO training with TRL and LoRA (`training/grpo.py`), and the
+  results-table builder (`scripts/results_table.py`).
 
 The core depends on PyYAML and nothing else. No torch.
 
@@ -85,6 +95,9 @@ scripts/verify_clean_install.sh .     # fresh venv, real install, runs this READ
 | | |
 |---|---|
 | [`docs/STATUS.md`](docs/STATUS.md) | Where the project stands, what is next, what needs a decision |
+| [`docs/reward_hacking_gallery.md`](docs/reward_hacking_gallery.md) | Every attempt to get reward without doing the task, and what was fixed |
+| [`docs/REVIEW_NOTES.md`](docs/REVIEW_NOTES.md) | How the verifier and rewards work, design decisions, known limits, what to read first |
+| [`docs/RUN_ON_GPU.md`](docs/RUN_ON_GPU.md) | How to run training and evaluation on a GPU server |
 | [`docs/journal.md`](docs/journal.md) | Dated log of everything done |
 | [`docs/decisions.md`](docs/decisions.md) | Every design decision and why, including the open ones |
 | [`docs/costs.md`](docs/costs.md) | Spend to date and the compute plan |
