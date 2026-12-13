@@ -50,7 +50,7 @@ Spent: **$0.00.**
 | 2 | Review the Japanese questions | Phase 2 freeze |
 | 3 | O-3 task sources and licence; O-5 held-out schema; O-6 `inspect_schema()` listing; O-7 extra task fields | The 300+ task suite |
 | 4 | O-12 GPU server details, and the TODO list at the top of [`RUN_ON_GPU.md`](RUN_ON_GPU.md) | The first GPU run |
-| 5 | O-4 the name; O-10 re-seeded data; O-11 what counts toward the training-time gallery | Later phases |
+| 5 | O-10 re-seeded data; O-11 what counts toward the training-time gallery | Later phases |
 
 ## Next session
 

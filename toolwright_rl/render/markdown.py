@@ -11,7 +11,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
-from toolgym.core.episode import EpisodeRecord
+from toolwright_rl.core.episode import EpisodeRecord
 
 _FENCE = "````"
 

@@ -1,12 +1,12 @@
 ---
 name: build-and-env
-description: Recreate the ToolGym dev environment and verify TRUE pip-installability in a fresh venv. Use when setting up the project, writing or editing pyproject.toml, adding/pinning dependencies, deciding what goes in the [train] extra vs core, checking that "pip install toolgym" works standalone, debugging "works in the repo but breaks after install", torch leaking into the core install, missing package data (schemas/tasks) in the wheel, or setting up ruff/pytest/CI without a GPU.
+description: Recreate the Toolwright dev environment and verify TRUE pip-installability in a fresh venv. Use when setting up the project, writing or editing pyproject.toml, adding/pinning dependencies, deciding what goes in the [train] extra vs core, checking that "pip install toolwright-rl" works standalone, debugging "works in the repo but breaks after install", torch leaking into the core install, missing package data (schemas/tasks) in the wheel, or setting up ruff/pytest/CI without a GPU.
 ---
 
 # build-and-env — Dev environment, dependency split, and clean-venv installability
 
 > **STATUS (2026-07-12): NO CODE EXISTS YET.** The repo contains only `plan.md`,
-> `CLAUDE.md`, and `.claude/` (this skill library) — no `pyproject.toml`, no `toolgym/` package, no tests, no CI. Almost
+> `CLAUDE.md`, and `.claude/` (this skill library) — no `pyproject.toml`, no `toolwright_rl/` package, no tests, no CI. Almost
 > everything below is therefore **[candidate]**: the procedure to follow once code
 > exists, derived from CLAUDE.md's planned layout and conventions. The few facts
 > checkable today were actually checked and are marked **verified on this machine
@@ -26,21 +26,21 @@ Re-verify with: `python3 --version && ls /Users/user/Documents/Projects/portfoli
 
 ## The one load-bearing rule: the dependency split
 
-Per CLAUDE.md (Engineering conventions): **the env core (`toolgym/`) has ZERO
-heavyweight deps — no torch in `toolgym/` itself.** It must be pip-installable
-standalone (the "Definition of done" is literally `pip install toolgym` works and a
+Per CLAUDE.md (Engineering conventions): **the env core (`toolwright_rl/`) has ZERO
+heavyweight deps — no torch in `toolwright_rl/` itself.** It must be pip-installable
+standalone (the "Definition of done" is literally `pip install toolwright-rl` works and a
 stranger runs an agent in <20 lines). Training deps live in a **`[train]` extra**.
 
 | Install | Gets | Must NOT get |
 |---|---|---|
-| `pip install toolgym` (core) | stdlib-adjacent deps only — SQLite is stdlib (`sqlite3`); a YAML parser is the likely heaviest core dep **[candidate]** | torch, trl, peft, vllm, transformers, accelerate — any torch-class package, even transitively |
-| `pip install "toolgym[train]"` | core + torch/trl/peft/vllm-class packages for the GRPO pipeline (TRL `GRPOTrainer`, LoRA, vLLM rollouts per plan.md) | — |
+| `pip install toolwright-rl` (core) | stdlib-adjacent deps only — SQLite is stdlib (`sqlite3`); a YAML parser is the likely heaviest core dep **[candidate]** | torch, trl, peft, vllm, transformers, accelerate — any torch-class package, even transitively |
+| `pip install "toolwright_rl[train]"` | core + torch/trl/peft/vllm-class packages for the GRPO pipeline (TRL `GRPOTrainer`, LoRA, vLLM rollouts per plan.md) | — |
 
 Enforcement rules **[candidate]**:
 
-- No module under `toolgym/` may import anything from `training/` or any `[train]`
-  package. `training/` imports `toolgym`, never the reverse. One stray
-  `from training.rollout import ...` inside `toolgym/` drags torch into the core —
+- No module under `toolwright_rl/` may import anything from `training/` or any `[train]`
+  package. `training/` imports `toolwright_rl`, never the reverse. One stray
+  `from training.rollout import ...` inside `toolwright_rl/` drags torch into the core —
   this is the #1 way the split silently breaks (**anticipated trap**).
 - Pin all deps (CLAUDE.md: "pinned deps", and the architect's determinism rule —
   "no unpinned deps"). Use exact pins (`==`) in whatever lock/constraints mechanism
@@ -106,14 +106,14 @@ cd "$(mktemp -d)"                          # critical: leave the repo checkout
 python3 -m venv venv
 source venv/bin/activate
 python -m pip install --upgrade pip
-pip install /Users/user/Documents/Projects/portfolio-project/toolgym-agentic-rl   # or: pip install toolgym
+pip install /Users/user/Documents/Projects/portfolio-project/toolgym-agentic-rl   # or: pip install toolwright-rl
 
 # 1. NO torch-class package may have been pulled in — this MUST print nothing:
 pip list | grep -i torch
 pip list | grep -iE '^(trl|peft|vllm) '    # also must print nothing
 
 # 2. Import must work from outside the repo:
-python -c "import toolgym; print(toolgym.__version__)"   # [candidate] attr name
+python -c "import toolwright_rl; print(toolwright_rl.__version__)"   # [candidate] attr name
 
 # 3. Run the README quickstart verbatim (the <20-line prompted-agent example from
 #    CLAUDE.md's Definition of done). It must load a packaged schema + task and
@@ -132,10 +132,10 @@ usage: `./verify_clean_venv.sh <path-to-repo-or-package-name>`
 
 | Trap | Why it silently breaks | How to check |
 |---|---|---|
-| SQLite schema files and task YAML/JSON not shipped as package data | Works from the repo checkout (files are on disk) but the wheel omits non-`.py` files by default; a fresh-venv install has an empty `schemas/`/`tasks/` (planned layout per CLAUDE.md: `toolgym/envs/sql/schemas/`, `toolgym/envs/sql/tasks/`) | In the clean venv, outside the repo: `python -c "from importlib import resources; print([p.name for p in resources.files('toolgym.envs.sql.tasks').iterdir()])"` — must be non-empty **[candidate anchors]**. Also inspect the wheel: `unzip -l dist/toolgym-*.whl \| grep -E 'schemas\|tasks'` |
-| Resources resolved relative to CWD instead of package location | `open("toolgym/envs/sql/schemas/x.sql")` works when CWD is the repo root, breaks installed | Always load via `importlib.resources.files(...)`; the clean-venv procedure runs from `mktemp -d` specifically to catch this |
+| SQLite schema files and task YAML/JSON not shipped as package data | Works from the repo checkout (files are on disk) but the wheel omits non-`.py` files by default; a fresh-venv install has an empty `schemas/`/`tasks/` (planned layout per CLAUDE.md: `toolwright_rl/envs/sql/schemas/`, `toolwright_rl/envs/sql/tasks/`) | In the clean venv, outside the repo: `python -c "from importlib import resources; print([p.name for p in resources.files('toolwright_rl.envs.sql.tasks').iterdir()])"` — must be non-empty **[candidate anchors]**. Also inspect the wheel: `unzip -l dist/toolwright_rl-*.whl \| grep -E 'schemas\|tasks'` |
+| Resources resolved relative to CWD instead of package location | `open("toolwright_rl/envs/sql/schemas/x.sql")` works when CWD is the repo root, breaks installed | Always load via `importlib.resources.files(...)`; the clean-venv procedure runs from `mktemp -d` specifically to catch this |
 | Local-path or `file://` dependencies in pyproject | Installs on the dev machine, unresolvable for anyone else and rejected by PyPI | `grep -nE 'file://\|@ \.\|path *=' pyproject.toml` must be empty |
-| Env core importing training code | Drags torch into `pip install toolgym`, violating the zero-heavyweight-deps rule | `grep -rn "import training\|from training" toolgym/` must be empty; plus the `pip list \| grep -i torch` check above |
+| Env core importing training code | Drags torch into `pip install toolwright-rl`, violating the zero-heavyweight-deps rule | `grep -rn "import training\|from training" toolwright_rl/` must be empty; plus the `pip list \| grep -i torch` check above |
 | Extras leaking into core deps | torch-class package accidentally listed under `[project.dependencies]` instead of `[project.optional-dependencies.train]` | Read pyproject; then the clean-venv grep check is the backstop |
 
 ## When NOT to use this skill
@@ -151,11 +151,11 @@ usage: `./verify_clean_venv.sh <path-to-repo-or-package-name>`
 ## Provenance and maintenance
 
 Grounded in: CLAUDE.md "Engineering conventions" (Python 3.11+ typed; zero heavyweight
-deps in `toolgym/`; `[train]` extra; pinned deps; CPU-only env tests; mock-model
-integration test), CLAUDE.md "Architecture" (planned `toolgym/` layout incl.
+deps in `toolwright_rl/`; `[train]` extra; pinned deps; CPU-only env tests; mock-model
+integration test), CLAUDE.md "Architecture" (planned `toolwright_rl/` layout incl.
 `envs/sql/schemas/` and `envs/sql/tasks/`), CLAUDE.md "Implementation phases" Phase 0
 (ruff+pytest+CI, pinned deps) and Phase 8 (PyPI + quickstart), CLAUDE.md "Definition
-of done" (`pip install toolgym` standalone, <20-line quickstart), plan.md "Proof
+of done" (`pip install toolwright-rl` standalone, <20-line quickstart), plan.md "Proof
 artifacts" #4, and the departing architect's determinism rule (no unpinned deps).
 Machine facts verified locally 2026-07-12.
 

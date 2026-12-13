@@ -14,17 +14,17 @@ from pathlib import Path
 
 import pytest
 
-from toolgym.envs.sql.database import ensure_database
-from toolgym.envs.sql.executor import ExecResult, SqlExecutor
-from toolgym.envs.sql.schemas import SCHEMAS
-from toolgym.envs.sql.tasks import (
+from toolwright_rl.envs.sql.database import ensure_database
+from toolwright_rl.envs.sql.executor import ExecResult, SqlExecutor
+from toolwright_rl.envs.sql.schemas import SCHEMAS
+from toolwright_rl.envs.sql.tasks import (
     DIFFICULTY_TAGS,
     Task,
     TaskFormatError,
     load_tasks,
     parse_tasks,
 )
-from toolgym.envs.sql.verifier import has_top_level_order_by
+from toolwright_rl.envs.sql.verifier import has_top_level_order_by
 
 TASKS = load_tasks()
 _JAPANESE = re.compile(r"[぀-ヿ一-鿿]")

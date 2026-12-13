@@ -22,7 +22,7 @@ from typing import Any
 
 import yaml
 
-from toolgym.envs.sql.schemas import SCHEMAS
+from toolwright_rl.envs.sql.schemas import SCHEMAS
 
 LANGUAGES: tuple[str, ...] = ("en", "ja")
 DIFFICULTY_TAGS: tuple[str, ...] = ("L1", "L2", "L3", "L4", "L5")

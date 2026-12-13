@@ -1,4 +1,4 @@
-"""GRPO training against ToolGym: TRL's GRPOTrainer with LoRA and the multi-turn rollout.
+"""GRPO training against Toolwright: TRL's GRPOTrainer with LoRA and the multi-turn rollout.
 
     uv run python -m training.grpo --config training/configs/grpo-1.5b-outcome.yaml
     uv run python -m training.grpo --config training/configs/grpo-1.5b-outcome.yaml --resume
@@ -83,7 +83,7 @@ def rollout_metrics(
 
 
 def main(argv: list[str] | None = None) -> None:
-    parser = argparse.ArgumentParser(description="GRPO training against ToolGym.")
+    parser = argparse.ArgumentParser(description="GRPO training against Toolwright.")
     parser.add_argument("--config", required=True, type=Path)
     parser.add_argument("--resume", action="store_true", help="continue from the last checkpoint")
     parser.add_argument(
@@ -116,10 +116,10 @@ def main(argv: list[str] | None = None) -> None:
     from trl.trainer.grpo_config import GRPOConfig
     from trl.trainer.grpo_trainer import GRPOTrainer
 
-    import toolgym
-    from toolgym import RewardConfig, render_episode
-    from toolgym.envs.sql import verifier
-    from training.rollout import RolloutConfig, ToolGymRollout, task_prompt, toolgym_reward
+    import toolwright_rl
+    from toolwright_rl import RewardConfig, render_episode
+    from toolwright_rl.envs.sql import verifier
+    from training.rollout import RolloutConfig, ToolwrightRollout, task_prompt, toolwright_reward
     from training.tracking import RunTracker
 
     audited = verifier.AUDIT_STATUS == "audited"
@@ -143,7 +143,7 @@ def main(argv: list[str] | None = None) -> None:
         resume=args.resume,
     )
 
-    split = toolgym.load_split(cfg["env"]["split"])
+    split = toolwright_rl.load_split(cfg["env"]["split"])
     eval_ids = {t.task_id for t in split.eval}
     train_tasks = list(split.train)
     assert not eval_ids & {t.task_id for t in train_tasks}
@@ -214,7 +214,7 @@ def main(argv: list[str] | None = None) -> None:
                     )
 
     reward = RewardConfig(**cfg["env"].get("reward", {}))
-    rollout = ToolGymRollout(
+    rollout = ToolwrightRollout(
         train_tasks,
         tokenizer,
         RolloutConfig(
@@ -256,7 +256,7 @@ def main(argv: list[str] | None = None) -> None:
     args_cli = args
     trainer = GRPOTrainer(
         model=model,
-        reward_funcs=[toolgym_reward],
+        reward_funcs=[toolwright_reward],
         args=trainer_args,
         train_dataset=dataset,
         processing_class=tokenizer,
@@ -282,7 +282,7 @@ def main(argv: list[str] | None = None) -> None:
                     "device": str(trainer.accelerator.device),
                     "git_commit": _git("rev-parse", "HEAD"),
                     "git_dirty": _git("status", "--porcelain") != "",
-                    "env_version": toolgym.__version__,
+                    "env_version": toolwright_rl.__version__,
                     "torch": torch.__version__,
                     "transformers": transformers.__version__,
                     "trl": trl.__version__,

@@ -17,15 +17,15 @@ pytest.importorskip("trl")
 
 from transformers import AutoTokenizer
 
-from toolgym import RewardConfig, load_split
+from toolwright_rl import RewardConfig, load_split
 from training.rollout import (
     ChatFormat,
     RolloutConfig,
     Sample,
-    ToolGymRollout,
+    ToolwrightRollout,
     parse_task_prompt,
     task_prompt,
-    toolgym_reward,
+    toolwright_reward,
 )
 
 TOKENIZER = "trl-internal-testing/tiny-Qwen2ForCausalLM-2.5"
@@ -80,8 +80,8 @@ class Scripted:
 
 
 @pytest.fixture
-def rollout(tokenizer: Any, train_tasks: list[Any], cache_dir: Path) -> Iterator[ToolGymRollout]:
-    r = ToolGymRollout(train_tasks, tokenizer, RolloutConfig(), cache_dir=cache_dir)
+def rollout(tokenizer: Any, train_tasks: list[Any], cache_dir: Path) -> Iterator[ToolwrightRollout]:
+    r = ToolwrightRollout(train_tasks, tokenizer, RolloutConfig(), cache_dir=cache_dir)
     yield r
     r.close()
 
@@ -95,7 +95,7 @@ def oracle_scripts(tasks: list[Any], lang: str) -> dict[str, list[str]]:
 
 def test_task_prompt_round_trip() -> None:
     assert parse_task_prompt(task_prompt("shop-003", "ja")) == ("shop-003", "ja")
-    with pytest.raises(ValueError, match="not a ToolGym task prompt"):
+    with pytest.raises(ValueError, match="not a Toolwright task prompt"):
         parse_task_prompt([{"role": "user", "content": "hi"}])
 
 
@@ -104,7 +104,7 @@ def test_chat_format_matches_the_tokenizer_template(tokenizer: Any) -> None:
 
 
 def test_tokens_decode_to_the_chat_template_rendering(
-    rollout: ToolGymRollout, tokenizer: Any, train_tasks: list[Any]
+    rollout: ToolwrightRollout, tokenizer: Any, train_tasks: list[Any]
 ) -> None:
     tasks = train_tasks[:4]
     prompts = [task_prompt(t.task_id, lang) for t in tasks for lang in ("en", "ja")]
@@ -118,7 +118,7 @@ def test_tokens_decode_to_the_chat_template_rendering(
 
 
 def test_env_mask_covers_exactly_the_model_tokens(
-    rollout: ToolGymRollout, tokenizer: Any, train_tasks: list[Any]
+    rollout: ToolwrightRollout, tokenizer: Any, train_tasks: list[Any]
 ) -> None:
     task = train_tasks[0]
     scripts = oracle_scripts([task], "en")
@@ -132,7 +132,7 @@ def test_env_mask_covers_exactly_the_model_tokens(
 
 
 def test_rewards_come_from_the_environment(
-    rollout: ToolGymRollout, tokenizer: Any, train_tasks: list[Any]
+    rollout: ToolwrightRollout, tokenizer: Any, train_tasks: list[Any]
 ) -> None:
     right, wrong = train_tasks[0], train_tasks[1]
     scripts = {
@@ -141,14 +141,14 @@ def test_rewards_come_from_the_environment(
     }
     prompts = [task_prompt(right.task_id, "en"), task_prompt(wrong.task_id, "en")]
     out = rollout.package(rollout.play(prompts, Scripted(tokenizer, scripts)))
-    assert out["toolgym_reward"] == [1.0, 0.0]
-    assert out["toolgym_success"] == [True, False]
-    assert toolgym_reward([], [], toolgym_reward=out["toolgym_reward"]) == [1.0, 0.0]
+    assert out["toolwright_reward"] == [1.0, 0.0]
+    assert out["toolwright_success"] == [True, False]
+    assert toolwright_reward([], [], toolwright_reward=out["toolwright_reward"]) == [1.0, 0.0]
     assert set(out) >= {"prompt_ids", "completion_ids", "logprobs", "env_mask"}
 
 
 def test_a_reply_cut_at_its_fence_gets_a_masked_end_of_turn(
-    rollout: ToolGymRollout, tokenizer: Any, train_tasks: list[Any]
+    rollout: ToolwrightRollout, tokenizer: Any, train_tasks: list[Any]
 ) -> None:
     task = train_tasks[0]
     scripts = oracle_scripts([task], "en")
@@ -169,7 +169,7 @@ def test_malformed_replies_continue_the_episode_until_the_turn_cap(
 ) -> None:
     task = train_tasks[0]
     config = RolloutConfig(turn_cap=3, reward=RewardConfig(turn_penalty=0.05))
-    r = ToolGymRollout(train_tasks, tokenizer, config, cache_dir=cache_dir)
+    r = ToolwrightRollout(train_tasks, tokenizer, config, cache_dir=cache_dir)
     (e,) = r.play(
         [task_prompt(task.task_id, "en")], Scripted(tokenizer, {task.question_en: ["no tool"]})
     )
@@ -184,7 +184,7 @@ def test_an_episode_over_the_token_budget_ends_unfinished(
     tokenizer: Any, train_tasks: list[Any], cache_dir: Path
 ) -> None:
     task = train_tasks[0]
-    r = ToolGymRollout(
+    r = ToolwrightRollout(
         train_tasks, tokenizer, RolloutConfig(max_episode_tokens=900), cache_dir=cache_dir
     )
     (e,) = r.play(
@@ -199,7 +199,7 @@ def test_an_episode_over_the_token_budget_ends_unfinished(
     assert e.length() + RolloutConfig().max_new_tokens > 900
 
 
-def test_unknown_tasks_are_refused(rollout: ToolGymRollout, tokenizer: Any) -> None:
+def test_unknown_tasks_are_refused(rollout: ToolwrightRollout, tokenizer: Any) -> None:
     held_out = load_split("v0.1-dev").eval[0]
     with pytest.raises(ValueError, match="not in this rollout's task list"):
         rollout.play([task_prompt(held_out.task_id, "en")], Scripted(tokenizer, {}))
@@ -216,7 +216,7 @@ class Unfinished(Scripted):
 
 
 def test_a_fence_cut_final_reply_is_closed_by_a_masked_end_of_turn(
-    rollout: ToolGymRollout, tokenizer: Any, train_tasks: list[Any]
+    rollout: ToolwrightRollout, tokenizer: Any, train_tasks: list[Any]
 ) -> None:
     task = train_tasks[0]
     end_id = tokenizer.convert_tokens_to_ids("<|im_end|>")
@@ -228,7 +228,7 @@ def test_a_fence_cut_final_reply_is_closed_by_a_masked_end_of_turn(
 
 
 def test_a_final_reply_that_hit_the_token_limit_stays_open(
-    rollout: ToolGymRollout, tokenizer: Any, train_tasks: list[Any]
+    rollout: ToolwrightRollout, tokenizer: Any, train_tasks: list[Any]
 ) -> None:
     task = train_tasks[0]
     end_id = tokenizer.convert_tokens_to_ids("<|im_end|>")

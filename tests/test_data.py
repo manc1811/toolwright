@@ -7,15 +7,15 @@ from pathlib import Path
 
 import pytest
 
-from toolgym.envs.sql.database import (
+from toolwright_rl.envs.sql.database import (
     DataIntegrityError,
     build_database,
     ensure_database,
     logical_digest,
 )
-from toolgym.envs.sql.datagen import DetRandom
-from toolgym.envs.sql.introspect import read_structure
-from toolgym.envs.sql.schemas import SCHEMAS, SchemaSpec
+from toolwright_rl.envs.sql.datagen import DetRandom
+from toolwright_rl.envs.sql.introspect import read_structure
+from toolwright_rl.envs.sql.schemas import SCHEMAS, SchemaSpec
 
 
 def query(path: Path, sql: str) -> list[tuple]:

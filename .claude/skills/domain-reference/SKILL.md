@@ -1,13 +1,13 @@
 ---
 name: domain-reference
-description: Agentic-RL concepts as they apply to ToolGym — the Gym-style env contract for multi-turn tool use (reset/step/obs/reward/done/info when actions are tool calls), verifiable rewards / RLVR, GRPO mechanics (group sampling G=8–16, group-relative advantage, no critic, KL penalty, degenerate all-fail/all-succeed groups), reward shaping terms and their risks, trajectory/episode structure, and the three tool schemas. Use when asking "what does step return", "how does GRPO work here", "why no value model", "what is group-relative advantage", "why programmatic rewards", "what goes in a trajectory", "turn cap", "why 30–60% baseline band", or when explaining any RL concept in ToolGym terms.
+description: Agentic-RL concepts as they apply to Toolwright — the Gym-style env contract for multi-turn tool use (reset/step/obs/reward/done/info when actions are tool calls), verifiable rewards / RLVR, GRPO mechanics (group sampling G=8–16, group-relative advantage, no critic, KL penalty, degenerate all-fail/all-succeed groups), reward shaping terms and their risks, trajectory/episode structure, and the three tool schemas. Use when asking "what does step return", "how does GRPO work here", "why no value model", "what is group-relative advantage", "why programmatic rewards", "what goes in a trajectory", "turn cap", "why 30–60% baseline band", or when explaining any RL concept in Toolwright terms.
 ---
 
-# ToolGym Domain Reference — Agentic RL As It Applies HERE
+# Toolwright Domain Reference — Agentic RL As It Applies HERE
 
-Status date: 2026-07-12. **No code exists yet** — only `plan.md` and `CLAUDE.md`. Every path under `toolgym/`, `training/`, `eval/` is the planned layout per CLAUDE.md and is marked **[candidate]**. Nothing below is observed history; failure modes are **anticipated traps**.
+Status date: 2026-07-12. **No code exists yet** — only `plan.md` and `CLAUDE.md`. Every path under `toolwright_rl/`, `training/`, `eval/` is the planned layout per CLAUDE.md and is marked **[candidate]**. Nothing below is observed history; failure modes are **anticipated traps**.
 
-This skill teaches the agentic-RL concepts a mid-level engineer typically lacks, mapped onto ToolGym's specific numbers and decisions. It is a reference, not a runbook — for what to build first, see `plan-fidelity`; for interfaces, see `architecture-contract`.
+This skill teaches the agentic-RL concepts a mid-level engineer typically lacks, mapped onto Toolwright's specific numbers and decisions. It is a reference, not a runbook — for what to build first, see `plan-fidelity`; for interfaces, see `architecture-contract`.
 
 ## When NOT to use this skill
 
@@ -26,9 +26,9 @@ This skill teaches the agentic-RL concepts a mid-level engineer typically lacks,
 
 ## 1. The Gym-style contract when the "action" is a tool call
 
-Classic Gym: `reset() → obs`, `step(action) → (obs, reward, done, info)`, action = a number or array. In ToolGym the **episode is a conversation** and the **action is a tool call emitted as text**. The contract (planned in `toolgym/core/env.py` **[candidate]**, per CLAUDE.md):
+Classic Gym: `reset() → obs`, `step(action) → (obs, reward, done, info)`, action = a number or array. In Toolwright the **episode is a conversation** and the **action is a tool call emitted as text**. The contract (planned in `toolwright_rl/core/env.py` **[candidate]**, per CLAUDE.md):
 
-| Contract element | Classic RL meaning | ToolGym meaning (per CLAUDE.md episode protocol) |
+| Contract element | Classic RL meaning | Toolwright meaning (per CLAUDE.md episode protocol) |
 |---|---|---|
 | `reset(task)` | New episode, initial state | Returns the initial **observation**: system prompt (role, tool definitions, rules) + the question + **schema names only**. Withholding column details is a deliberate design decision — it forces `inspect_schema` calls, making multi-turn behavior *necessary*, not optional. If you ever "helpfully" put full schemas in the reset obs, you have deleted the multi-turn learning problem. |
 | `action` | Scalar/array | The model's full text turn containing **one tool call as JSON in a fenced block**. The parser is **strict**: malformed JSON → an *error observation* returned to the model, never a crash, and never a lenient re-parse (lenient parsing is a listed hacking surface — CLAUDE.md's malformed-JSON exploitation failure mode). |
@@ -37,27 +37,27 @@ Classic Gym: `reset() → obs`, `step(action) → (obs, reward, done, info)`, ac
 | `done` | Terminal flag | True on `final_answer` **or turn cap — default 8 turns** (CLAUDE.md). The cap matters for RL: it bounds credit-assignment horizon and (via the turn-penalty shaping term) creates efficiency pressure. It's also an eval-fairness constraint — the prompted baseline gets the *same* cap. |
 | `info` | Debug dict | Where verifier details, executed-SQL metadata, tool-call stats live — **info is for logging/audit only; it is trainer-and-human-facing, never policy-facing.** Putting verifier verdicts where the rollout code might echo them into the prompt is a leakage bug. |
 
-**Determinism is part of the contract here, not a nicety.** Seeded data generators, deterministic execution, seeded sampling (CLAUDE.md engineering conventions + architect rule 3). In classic Gym, stochastic envs are fine; in ToolGym, nondeterminism breaks the 100-episode reward audit (you can't re-verify what you audited) and breaks the 3-seed comparison (env noise masquerades as seed variance).
+**Determinism is part of the contract here, not a nicety.** Seeded data generators, deterministic execution, seeded sampling (CLAUDE.md engineering conventions + architect rule 3). In classic Gym, stochastic envs are fine; in Toolwright, nondeterminism breaks the 100-episode reward audit (you can't re-verify what you audited) and breaks the 3-seed comparison (env noise masquerades as seed variance).
 
-**Why Gym-style at all:** it makes the env pip-installable and model-agnostic — `pip install toolgym`, "write your own agent against it in 20 lines" (CLAUDE.md definition of done). The env core has **zero heavyweight deps, no torch** — training lives behind a `[train]` extra. Never import training code from `toolgym/` **[candidate layout]**.
+**Why Gym-style at all:** it makes the env pip-installable and model-agnostic — `pip install toolwright-rl`, "write your own agent against it in 20 lines" (CLAUDE.md definition of done). The env core has **zero heavyweight deps, no torch** — training lives behind a `[train]` extra. Never import training code from `toolwright_rl/` **[candidate layout]**.
 
 ## 2. Verifiable rewards / RLVR — why this project is programmatic-only
 
 **RLVR** (RL with Verifiable Rewards, the DeepSeek-R1 direction named in plan.md) = the reward comes from a **programmatic checker** that can be right or wrong in an auditable way, not from a learned/model-graded preference signal. Two families:
 
-| Reward source | How it fails | Fit for ToolGym |
+| Reward source | How it fails | Fit for Toolwright |
 |---|---|---|
 | **Programmatic checker** (execute predicted SQL and gold SQL, compare result sets) | Fails via *specific, findable bugs*: NULL semantics, float tolerance, duplicate-row multisets, order sensitivity, empty-set vs error. Each bug is testable (Hypothesis property tests) and its false-reward rate is *measurable* (the 100-episode manual audit). | **Chosen, by design.** Text-to-SQL was picked precisely because correctness is executable: run both queries, compare results. This is the project's whole premise (plan.md target scope). |
 | **Model-graded reward** (LLM judge scores the answer) | Fails via unmeasurable drift, sycophancy, and gradeable-style hacking; you cannot report a false-reward rate you can defend. | **Excluded.** The headline claim ("RL improved success rate by X ± std") is only defensible if the reward's error rate is itself measured and reported — architect answer 3 makes the measured false-reward rate part of the minimum evidence bar. A model-graded reward would make that bar unreachable. |
 
-ToolGym-specific consequences:
+Toolwright-specific consequences:
 
 - The verifier compares **execution results, never SQL text** (CLAUDE.md). String-matching SQL would punish correct-but-different queries and reward memorized gold text.
 - `final_answer` may be a value, not a query — verified against the gold *result set* with tolerant, **documented** scalar/text matching rules. Undocumented tolerance = unauditable reward.
 - **The verifier is the training signal.** A verifier bug doesn't just miscount eval — under RLVR it *becomes the objective the policy optimizes*. Anticipated trap: a lenient comparison (e.g., treating empty-set == error) silently trains the policy to produce errors. Hence the non-negotiable rule: no training run against a verifier version that hasn't passed the 100-episode manual audit; re-audit after any comparison-logic change (architect rule 1; audit mechanics live in `reward-and-verification-discipline`).
 - **Verifiable ≠ unhackable.** The checker being correct doesn't stop the policy finding degenerate inputs that satisfy it — the anticipated degenerate-query lottery (`SELECT * … LIMIT 1` stumbling into a match). Defenses are in the env, not the checker: data volume 1k–100k rows so guessing can't work, per-episode result-row caps so table dumps can't stumble into matches (CLAUDE.md reward design).
 
-## 3. GRPO mechanics, precisely — and what each piece means for ToolGym
+## 3. GRPO mechanics, precisely — and what each piece means for Toolwright
 
 **GRPO (Group Relative Policy Optimization)** = policy-gradient RL where the advantage baseline comes from a *group of sampled rollouts on the same task* instead of a learned value function. The pipeline (planned in `training/rollout.py`, `training/grpo_trl.py` via TRL's `GRPOTrainer`, plus `training/grpo_scratch/` **[candidate]**):
 
@@ -73,7 +73,7 @@ A_i = (r_i − mean(r_group)) / std(r_group)     # groupwise normalization (CLAU
 
 No critic, no value model, no GAE. The group mean *is* the baseline. This is why GRPO fits the project's budget: no second network to train means 1.5B + LoRA + bf16 fits a 24GB GPU (plan.md budget; CLAUDE.md hard scope). It's also why the from-scratch appendix is tractable — the whole trainer is "normalize rewards within groups, policy-gradient loss + KL," validated against TRL on a toy task (CLAUDE.md phase 6).
 
-**Step 3 — Policy-gradient loss + KL penalty to a reference model.** The loss pushes up log-probs of tokens in above-group-average rollouts, down for below-average, minus β·KL(policy ‖ reference model — the frozen pre-RL Qwen2.5-1.5B-Instruct). What the KL term controls in ToolGym terms:
+**Step 3 — Policy-gradient loss + KL penalty to a reference model.** The loss pushes up log-probs of tokens in above-group-average rollouts, down for below-average, minus β·KL(policy ‖ reference model — the frozen pre-RL Qwen2.5-1.5B-Instruct). What the KL term controls in Toolwright terms:
 
 - It keeps the policy anchored to a model that still *speaks the tool protocol*. The reward only checks the final answer; without KL, the policy can drift into degenerate token distributions that happen to score (an anticipated GRPO pathology per architect answer 4: **KL blowup / reward collapse**). Watch KL on every run — it's in the planned wandb logging list (CLAUDE.md training pipeline) for exactly this reason.
 - Practically: KL spiking while reward climbs is the signature of the policy exploiting something (parser, verifier edge case, shaping term) rather than learning SQL — that's a "stop and read transcripts" signal, feeding the hacking gallery.
@@ -107,7 +107,7 @@ Framing rules and a GRPO detail:
 
 ## 5. Trajectory / episode structure — what a stored trajectory must contain
 
-A **trajectory** = the full typed-message record of one episode (planned in `toolgym/core/episode.py`, rendered by `toolgym/render/` **[candidate]**). It serves three consumers with different requirements; storing anything less breaks one of them:
+A **trajectory** = the full typed-message record of one episode (planned in `toolwright_rl/core/episode.py`, rendered by `toolwright_rl/render/` **[candidate]**). It serves three consumers with different requirements; storing anything less breaks one of them:
 
 | Consumer | Needs from a stored trajectory |
 |---|---|
@@ -119,7 +119,7 @@ Structure per CLAUDE.md's protocol: system prompt (role, tools, rules) → quest
 
 ## 6. Tool schemas — the three tools and strict parsing
 
-Planned registry in `toolgym/core/tools.py` **[candidate]**, per CLAUDE.md:
+Planned registry in `toolwright_rl/core/tools.py` **[candidate]**, per CLAUDE.md:
 
 | Tool | Signature (per CLAUDE.md) | Env behavior | RL-relevant consequence |
 |---|---|---|---|
@@ -137,6 +137,6 @@ Grounded in, and only in:
 - **plan.md** — one-line pitch, target scope, architecture block, "hard parts" 1–4, proof artifacts, Risk 1 (30–60% band), budget (24GB / 1.5B).
 - **CLAUDE.md** — episode protocol (schema-names-only reset, strict JSON parser, 8-turn default cap), verifier spec, reward design (three shaping terms + anti-hacking rules), training pipeline (G=8–16, TRL GRPOTrainer, LoRA r=16–32, KL to reference, vLLM rollouts, from-scratch appendix), eval spec, engineering conventions, guardrails.
 - **Architect answers (2026-07-12)** — 30–60% gate as the hardest bet's defense; the four never-break rules; the full-matrix evidence bar; the anticipated failure modes (degenerate-query lottery, shaping farming, GRPO pathologies incl. degenerate groups, parser leniency ranked lower).
-- Standard GRPO/RLVR mechanics (group-relative advantage formula, zero-gradient degenerate groups, KL anchoring, RLVR definition) are domain knowledge, applied to the plan's numbers — no ToolGym-specific behavior in this file has been observed, because no code exists yet (2026-07-12).
+- Standard GRPO/RLVR mechanics (group-relative advantage formula, zero-gradient degenerate groups, KL anchoring, RLVR definition) are domain knowledge, applied to the plan's numbers — no Toolwright-specific behavior in this file has been observed, because no code exists yet (2026-07-12).
 
 Re-verify: `grep -nE "G=8|8 turns|turn cap|30–60|r=16|KL|shaping|inspect_schema|final_answer" /Users/user/Documents/Projects/portfolio-project/toolgym-agentic-rl/CLAUDE.md /Users/user/Documents/Projects/portfolio-project/toolgym-agentic-rl/plan.md` — if the numbers or protocol lines have changed, update the matching sections here.

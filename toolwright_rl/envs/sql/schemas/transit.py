@@ -27,9 +27,9 @@ from bisect import bisect_left
 from datetime import date
 from itertools import accumulate
 
-from toolgym.envs.sql.datagen import DetRandom
-from toolgym.envs.sql.schemas._japan import PREFECTURES
-from toolgym.envs.sql.schemas._spec import SchemaSpec
+from toolwright_rl.envs.sql.datagen import DetRandom
+from toolwright_rl.envs.sql.schemas._japan import PREFECTURES
+from toolwright_rl.envs.sql.schemas._spec import SchemaSpec
 
 DDL = """
 CREATE TABLE prefectures (

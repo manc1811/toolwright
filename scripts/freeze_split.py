@@ -2,7 +2,7 @@
 
     uv run python scripts/freeze_split.py --version v0.1-dev --seed 20261022 --eval-fraction 0.4
 
-Writes toolgym/envs/sql/splits/<version>.json and refuses to overwrite an existing
+Writes toolwright_rl/envs/sql/splits/<version>.json and refuses to overwrite an existing
 version: a frozen split is never edited. To change the suite, freeze a new version.
 """
 
@@ -13,10 +13,10 @@ import json
 from collections import Counter
 from pathlib import Path
 
-from toolgym.envs.sql.splits import build_manifest
-from toolgym.envs.sql.tasks import load_tasks
+from toolwright_rl.envs.sql.splits import build_manifest
+from toolwright_rl.envs.sql.tasks import load_tasks
 
-SPLITS_DIR = Path(__file__).resolve().parent.parent / "toolgym" / "envs" / "sql" / "splits"
+SPLITS_DIR = Path(__file__).resolve().parent.parent / "toolwright_rl" / "envs" / "sql" / "splits"
 
 
 def main() -> None:

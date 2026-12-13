@@ -3,7 +3,7 @@ requires = ["hatchling>=1.26"]
 build-backend = "hatchling.build"
 
 [project]
-name = "toolgym"
+name = "toolwright-rl"
 dynamic = ["version"]
 description = "A Gym-style multi-turn tool-use environment (text-to-SQL over SQLite) with programmatically verifiable rewards."
 readme = "README.md"
@@ -33,7 +33,7 @@ dev = [
     "types-PyYAML>=6.0.12",
     "build>=1.2",
 ]
-# The GRPO training stack. Quarantined here so `pip install toolgym` never pulls it in.
+# The GRPO training stack. Quarantined here so `pip install toolwright-rl` never pulls it in.
 # Everything in [train] installs and runs on a Mac (CPU or MPS); the baseline, the
 # training loop and the smoke tests all use it.
 # trl is pinned exactly: its rollout_func hook is marked experimental upstream.
@@ -53,13 +53,13 @@ gpu = [
 ]
 
 [tool.hatch.version]
-path = "toolgym/_version.py"
+path = "toolwright_rl/_version.py"
 
 [tool.hatch.build.targets.wheel]
-packages = ["toolgym"]
+packages = ["toolwright_rl"]
 
 [tool.hatch.build.targets.sdist]
-include = ["toolgym", "README.md", "pyproject.toml"]
+include = ["toolwright_rl", "README.md", "pyproject.toml"]
 
 [tool.ruff]
 line-length = 100
@@ -76,7 +76,7 @@ ignore = [
 
 [tool.ruff.lint.per-file-ignores]
 # Data generators carry long literal value pools.
-"toolgym/envs/sql/schemas/*.py" = ["E501"]
+"toolwright_rl/envs/sql/schemas/*.py" = ["E501"]
 # Tests carry SQL and expected-output literals that read better on one line.
 "tests/*.py" = ["E501"]
 # The attack catalogue is a table of long descriptive strings.
@@ -91,7 +91,7 @@ xfail_strict = true
 [tool.mypy]
 python_version = "3.11"
 strict = true
-files = ["toolgym", "training", "eval"]
+files = ["toolwright_rl", "training", "eval"]
 
 [[tool.mypy.overrides]]
 # Only present with the [train] extra, and shipped without type information.

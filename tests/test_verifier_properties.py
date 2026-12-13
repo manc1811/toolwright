@@ -18,8 +18,8 @@ from typing import Any
 from hypothesis import assume, given, settings
 from hypothesis import strategies as st
 
-from toolgym.envs.sql import verifier
-from toolgym.envs.sql.verifier import cell_equal, compare_rows
+from toolwright_rl.envs.sql import verifier
+from toolwright_rl.envs.sql.verifier import cell_equal, compare_rows
 
 # Cells as SQLite returns them. Text avoids canonical-number and ISO-date shapes so a
 # "different value" edit really is different under the rules.

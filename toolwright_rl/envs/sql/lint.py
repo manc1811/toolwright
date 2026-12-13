@@ -19,8 +19,8 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-from toolgym.envs.sql.executor import ExecError, ExecErrorCode, ExecResult, SqlExecutor
-from toolgym.envs.sql.verifier import compare_results, has_top_level_order_by
+from toolwright_rl.envs.sql.executor import ExecError, ExecErrorCode, ExecResult, SqlExecutor
+from toolwright_rl.envs.sql.verifier import compare_results, has_top_level_order_by
 
 _WORD = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 _CLAUSE_START = {"WHERE", "HAVING", "ON"}

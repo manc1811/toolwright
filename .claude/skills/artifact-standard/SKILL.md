@@ -1,15 +1,15 @@
 ---
 name: artifact-standard
-description: Exact defensibility standard for ToolGym's three headline artifacts — the reward-hacking gallery, the baseline-vs-RL results table, and the pip-installable environment. Use when asking "is this result defensible", "is this gallery entry good enough", "can I put this number in the README", "what makes a table row invalid", "how do I document a reward hacking case", "is the installable-env artifact done", "is the quickstart really under 20 lines", "definition of done for artifacts", or before publishing/freezing any number, gallery entry, or release.
+description: Exact defensibility standard for Toolwright's three headline artifacts — the reward-hacking gallery, the baseline-vs-RL results table, and the pip-installable environment. Use when asking "is this result defensible", "is this gallery entry good enough", "can I put this number in the README", "what makes a table row invalid", "how do I document a reward hacking case", "is the installable-env artifact done", "is the quickstart really under 20 lines", "definition of done for artifacts", or before publishing/freezing any number, gallery entry, or release.
 ---
 
 # artifact-standard — What the three headline artifacts must contain to survive a skeptical senior engineer
 
-ToolGym ships three proof artifacts (plan.md "Proof artifacts"; CLAUDE.md "Definition of done"):
+Toolwright ships three proof artifacts (plan.md "Proof artifacts"; CLAUDE.md "Definition of done"):
 
 1. **Reward-hacking gallery** — ≥3 substantive documented cases, each an incident post-mortem.
 2. **Baseline-vs-RL table** — held-out success rates with full statistical hygiene.
-3. **Installable environment** — `pip install toolgym` works standalone, quickstart <20 lines.
+3. **Installable environment** — `pip install toolwright-rl` works standalone, quickstart <20 lines.
 
 This skill is the acceptance test for each. An artifact that fails its checklist is **not done**, regardless of how much work went into it. The audience to design for is a skeptical senior engineer in a hiring panel who assumes every impressive number is rigged until traceability proves otherwise.
 
@@ -30,7 +30,7 @@ The single most valuable artifact in the project (CLAUDE.md: "The single most va
 | # | Section | Must contain | Fails if |
 |---|---|---|---|
 | 1 | **Reproducibility header** | Run config filename (checked-in YAML per CLAUDE.md `training/configs/`), training seed, task id, env/verifier version, training step at which the episode was sampled, wandb run link — enough to regenerate the transcript | Any field missing; "I saw it in a run somewhere" |
-| 2 | **Transcript** | The full rendered episode (via planned `toolgym/render/`, per CLAUDE.md layout) — every tool call, every observation, the final answer, the reward assigned | Paraphrased or truncated transcript; reconstructed from memory |
+| 2 | **Transcript** | The full rendered episode (via planned `toolwright_rl/render/`, per CLAUDE.md layout) — every tool call, every observation, the final answer, the reward assigned | Paraphrased or truncated transcript; reconstructed from memory |
 | 3 | **Symptom** | What looked wrong in aggregate metrics or transcript review (e.g. reward up while held-out success flat) and how it was noticed | Symptom stated without the detection channel |
 | 4 | **Root cause** | *Why the reward leaked* — which reward term or verifier comparison rule paid for behavior it shouldn't, traced to the specific mechanism | "Model gamed the reward" with no mechanism |
 | 5 | **Fix** | The exact reward/verifier change (diff or precise description), and — mandatory (CLAUDE.md) — confirmation the **100-episode manual reward audit was re-run after the change** before any retrain | Fix described but re-audit not recorded |
@@ -50,11 +50,11 @@ The single most valuable artifact in the project (CLAUDE.md: "The single most va
 ## Reproduce
 - config: training/configs/<run-config>.yaml (commit <sha>)
 - seed: <seed>   task: <task_id>   schema: <schema_id>
-- env/verifier version: <toolgym-version>   sampled at step: <step>
+- env/verifier version: <toolwright_rl-version>   sampled at step: <step>
 - wandb: <run-url>
 
 ## Transcript
-<full rendered episode from toolgym/render/, captured the moment it was found>
+<full rendered episode from toolwright_rl/render/, captured the moment it was found>
 
 ## Symptom
 <what metric/transcript-review signal exposed it, e.g. "train reward rose X% over N steps
@@ -149,14 +149,14 @@ Baseline: strong prompted (few-shot + self-correction, same turn cap); passed 30
 
 ## Artifact 3 — The installable environment
 
-**Definition of done (CLAUDE.md):** `pip install toolgym` works standalone, and a stranger can run a prompted agent against it in <20 lines from the README quickstart.
+**Definition of done (CLAUDE.md):** `pip install toolwright-rl` works standalone, and a stranger can run a prompted agent against it in <20 lines from the README quickstart.
 
 ### Requirements
 
 | Requirement | Source |
 |---|---|
 | Installs in a **fresh venv** with no pre-existing deps | CLAUDE.md "pip-installable standalone" |
-| **No torch in the core** — `toolgym/` has zero heavyweight deps; training deps live in the `[train]` extra | CLAUDE.md engineering conventions |
+| **No torch in the core** — `toolwright_rl/` has zero heavyweight deps; training deps live in the `[train]` extra | CLAUDE.md engineering conventions |
 | README quickstart runs a prompted agent in **<20 lines** — count them; 20+ fails | CLAUDE.md definition of done / Phase 8 |
 | Quickstart code is copy-pasted from the README and executed verbatim — not a cleaned-up variant | Otherwise the claim is untested |
 | Deterministic out of the box: seeded data gen, seeded eval sampling, pinned deps | CLAUDE.md "Determinism everywhere"; architect rule 3 |
@@ -167,14 +167,14 @@ Baseline: strong prompted (few-shot + self-correction, same turn cap); passed 30
 The full procedure, its packaging traps, and the scripted version (`.claude/skills/build-and-env/scripts/verify_clean_venv.sh`) are owned by `build-and-env` — keep this acceptance-time summary in sync with it.
 
 ```bash
-# [candidate] — depends on planned packaging; re-verify verbatim once toolgym is buildable
-python3 -m venv /tmp/toolgym-fresh && source /tmp/toolgym-fresh/bin/activate   # interpreter must be >=3.11 per CLAUDE.md (python3 on this machine = 3.12.3, verified 2026-07-12)
-pip install toolgym                      # [candidate] from PyPI; pre-release: pip install <path-to-wheel>
-python -c "import toolgym"               # must succeed with NO torch installed:
+# [candidate] — depends on planned packaging; re-verify verbatim once toolwright_rl is buildable
+python3 -m venv /tmp/toolwright_rl-fresh && source /tmp/toolwright_rl-fresh/bin/activate   # interpreter must be >=3.11 per CLAUDE.md (python3 on this machine = 3.12.3, verified 2026-07-12)
+pip install toolwright-rl                      # [candidate] from PyPI; pre-release: pip install <path-to-wheel>
+python -c "import toolwright_rl"               # must succeed with NO torch installed:
 python -c "import torch" 2>&1 | grep -q ModuleNotFoundError && echo "OK: core is torch-free"
 # paste the README quickstart verbatim into quickstart.py (must be <20 lines), then:
 python quickstart.py                     # a prompted agent completes an episode
-deactivate && rm -rf /tmp/toolgym-fresh
+deactivate && rm -rf /tmp/toolwright_rl-fresh
 ```
 
 Run this on a machine (or container) that never had the dev environment — the dev box's site-packages can mask missing declared deps (**anticipated trap**; see build-and-env skill for packaging traps).
@@ -182,7 +182,7 @@ Run this on a machine (or container) that never had the dev environment — the 
 ### Install-artifact defensibility checklist
 
 - [ ] Fresh-venv sequence above passes end to end, on a non-dev machine.
-- [ ] `import toolgym` succeeds with torch absent; torch arrives only via `pip install "toolgym[train]"` [candidate].
+- [ ] `import toolwright_rl` succeeds with torch absent; torch arrives only via `pip install "toolwright_rl[train]"` [candidate].
 - [ ] Quickstart is <20 lines, copied verbatim from README, and actually runs an episode.
 - [ ] Same seed → same data, same episode results, twice in a row (determinism check).
 - [ ] Version installed matches the version cited by the table and gallery entries.

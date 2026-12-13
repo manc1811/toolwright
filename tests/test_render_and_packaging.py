@@ -8,15 +8,15 @@ from pathlib import Path
 
 from policies import call, scripted
 
-import toolgym
-from toolgym import render_episode, run_episode
+import toolwright_rl
+from toolwright_rl import render_episode, run_episode
 
 REPO = Path(__file__).resolve().parent.parent
 HEAVY = ("torch", "transformers", "trl", "peft", "vllm", "accelerate", "wandb", "numpy")
 
 
 def test_transcript_shows_what_the_model_saw_and_the_auditor_view(cache_dir: Path) -> None:
-    with toolgym.make("sql", cache_dir=cache_dir) as env:
+    with toolwright_rl.make("sql", cache_dir=cache_dir) as env:
         record = run_episode(
             env,
             "transit-016",
@@ -53,7 +53,7 @@ def test_transcript_shows_what_the_model_saw_and_the_auditor_view(cache_dir: Pat
 
 
 def test_transcript_of_a_turn_cap_episode(cache_dir: Path) -> None:
-    with toolgym.make("sql", cache_dir=cache_dir, turn_cap=2) as env:
+    with toolwright_rl.make("sql", cache_dir=cache_dir, turn_cap=2) as env:
         record = run_episode(env, "shop-001", scripted(["x", "y"]))
     text = render_episode(record)
     assert "no answer (turn cap)" in text
@@ -61,9 +61,9 @@ def test_transcript_of_a_turn_cap_episode(cache_dir: Path) -> None:
 
 
 def test_core_import_pulls_in_no_heavyweight_package() -> None:
-    """``import toolgym`` in a fresh interpreter must not load any training-stack module."""
+    """``import toolwright_rl`` in a fresh interpreter must not load any training-stack module."""
     code = (
-        "import sys, toolgym\n"
+        "import sys, toolwright_rl\n"
         f"heavy = [m for m in {HEAVY!r} if m in sys.modules]\n"
         "print(','.join(heavy))\n"
     )
@@ -75,7 +75,7 @@ def test_core_import_pulls_in_no_heavyweight_package() -> None:
 
 def test_env_core_never_imports_training_or_eval_code() -> None:
     offenders = []
-    for path in (REPO / "toolgym").rglob("*.py"):
+    for path in (REPO / "toolwright_rl").rglob("*.py"):
         for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
             stripped = line.strip()
             if stripped.startswith(("import ", "from ")):

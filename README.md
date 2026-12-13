@@ -1,4 +1,4 @@
-# ToolGym
+# Toolwright
 
 A Gym-style, multi-turn tool-use environment for language models: a model answers
 questions about a SQLite database by calling tools, and a programmatic verifier decides
@@ -31,10 +31,12 @@ Not on PyPI yet. From a checkout:
 pip install .
 ```
 
+The package installs as `toolwright-rl` and imports as `toolwright_rl`. (The bare name `toolwright` belongs to an unrelated project on PyPI.)
+
 ## Quickstart
 
 ```python
-import toolgym
+import toolwright_rl
 
 
 def my_agent(messages: list[dict[str, str]]) -> str:
@@ -42,13 +44,13 @@ def my_agent(messages: list[dict[str, str]]) -> str:
     return '```json\n{"tool": "final_answer", "args": {"answer": "42"}}\n```'
 
 
-env = toolgym.make("sql")
+env = toolwright_rl.make("sql")
 task = env.tasks[0]
-record = toolgym.run_episode(env, task, my_agent, lang="en")
+record = toolwright_rl.run_episode(env, task, my_agent, lang="en")
 
 print(task.question_en)
 print("reward:", record.reward_total, "| success:", record.success)
-print(toolgym.render_episode(record, auditor=False))
+print(toolwright_rl.render_episode(record, auditor=False))
 ```
 
 Or drive the loop yourself:

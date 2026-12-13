@@ -33,7 +33,7 @@ from dataclasses import dataclass
 from fractions import Fraction
 from typing import Any
 
-from toolgym.envs.sql.executor import (
+from toolwright_rl.envs.sql.executor import (
     ExecError,
     ExecResult,
     SqlExecutor,

@@ -23,8 +23,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from toolgym._version import __version__
-from toolgym.core.episode import (
+from toolwright_rl._version import __version__
+from toolwright_rl.core.episode import (
     RECORD_SCHEMA_VERSION,
     EpisodeRecord,
     Message,
@@ -32,7 +32,7 @@ from toolgym.core.episode import (
     TerminatedBy,
     TurnRecord,
 )
-from toolgym.core.reward import (
+from toolwright_rl.core.reward import (
     OUTCOME,
     SCHEMA_INSPECTION_CREDIT,
     TURN_PENALTY,
@@ -40,7 +40,7 @@ from toolgym.core.reward import (
     RewardConfig,
     empty_terms,
 )
-from toolgym.core.tools import (
+from toolwright_rl.core.tools import (
     EXECUTE_SQL,
     FINAL_ANSWER,
     INSPECT_SCHEMA,
@@ -49,9 +49,9 @@ from toolgym.core.tools import (
     parse_tool_call,
     render_tool_docs,
 )
-from toolgym.envs.sql import verifier
-from toolgym.envs.sql.database import ensure_database
-from toolgym.envs.sql.executor import (
+from toolwright_rl.envs.sql import verifier
+from toolwright_rl.envs.sql.database import ensure_database
+from toolwright_rl.envs.sql.executor import (
     ExecError,
     ExecResult,
     ExecutorLimits,
@@ -59,9 +59,14 @@ from toolgym.envs.sql.executor import (
     format_result,
     result_to_dict,
 )
-from toolgym.envs.sql.introspect import TableInfo, format_table, format_table_list, read_structure
-from toolgym.envs.sql.schemas import SCHEMAS, SchemaSpec
-from toolgym.envs.sql.tasks import LANGUAGES, Task, load_tasks
+from toolwright_rl.envs.sql.introspect import (
+    TableInfo,
+    format_table,
+    format_table_list,
+    read_structure,
+)
+from toolwright_rl.envs.sql.schemas import SCHEMAS, SchemaSpec
+from toolwright_rl.envs.sql.tasks import LANGUAGES, Task, load_tasks
 
 DEFAULT_TURN_CAP = 8
 DEFAULT_MAX_ANSWER_ROWS = 100
@@ -121,7 +126,7 @@ class _State:
     verdict: verifier.Verdict | None = None
 
 
-class ToolGymEnv:
+class ToolwrightEnv:
     """Multi-turn text-to-SQL environment over deterministic SQLite databases."""
 
     def __init__(
@@ -165,7 +170,7 @@ class ToolGymEnv:
         self._backends.clear()
         self._state = None
 
-    def __enter__(self) -> ToolGymEnv:
+    def __enter__(self) -> ToolwrightEnv:
         return self
 
     def __exit__(self, *exc_info: object) -> None:
@@ -369,7 +374,7 @@ class ToolGymEnv:
 
 
 def run_episode(
-    env: ToolGymEnv,
+    env: ToolwrightEnv,
     task: Task | str,
     policy: Policy,
     *,

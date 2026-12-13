@@ -1,6 +1,6 @@
 ---
 name: anticipated-traps
-description: Symptom-to-cause runbook for ToolGym failure modes — the model seems to be cheating, a metric looks too good, reward leakage, degenerate SELECT-* queries scoring, shaping farming / inspect_schema spam, GRPO pathologies (KL blowup, reward collapse, zero-signal groups), non-deterministic env or eval, pip install toolgym failing in a fresh venv, train-set success not reproducing on held-out, parser-leniency exploitation, buggy verifier / false rewards. Use when a training curve looks wrong, a run won't reproduce, or a result seems suspicious.
+description: Symptom-to-cause runbook for Toolwright failure modes — the model seems to be cheating, a metric looks too good, reward leakage, degenerate SELECT-* queries scoring, shaping farming / inspect_schema spam, GRPO pathologies (KL blowup, reward collapse, zero-signal groups), non-deterministic env or eval, pip install toolwright-rl failing in a fresh venv, train-set success not reproducing on held-out, parser-leniency exploitation, buggy verifier / false rewards. Use when a training curve looks wrong, a run won't reproduce, or a result seems suspicious.
 ---
 
 # Anticipated Traps — Symptom → Likely Cause → How to Check
@@ -17,7 +17,7 @@ description: Symptom-to-cause runbook for ToolGym failure modes — the model se
 > 3. Never present an anticipated entry as project history.
 
 **Term definitions (used throughout):**
-- **Verifier** — `toolgym/envs/sql/verifier.py` [candidate — planned layout per CLAUDE.md]: compares execution results of the model's answer vs the gold SQL. CLAUDE.md: "The verifier is the project."
+- **Verifier** — `toolwright_rl/envs/sql/verifier.py` [candidate — planned layout per CLAUDE.md]: compares execution results of the model's answer vs the gold SQL. CLAUDE.md: "The verifier is the project."
 - **Shaping** — flagged process-reward terms (valid-SQL bonus, schema-inspection credit, turn penalty) added on top of the binary outcome reward (+1 correct final answer, 0 otherwise).
 - **GRPO group** — G rollouts (G=8–16 per plan) sampled per task; advantage = groupwise reward normalization, so a group where all rollouts score identically yields zero learning signal.
 - **False-reward rate** — fraction of verifier reward assignments that are wrong, measured by the ≥100-episode manual audit (required before any training run and after any change to comparison logic).
@@ -83,10 +83,10 @@ Three related sub-traps in the TRL GRPOTrainer loop:
   - Note: sampling-temperature nondeterminism in *rollouts* is expected during training; env transitions and the verifier must be bit-deterministic.
 - **Deep procedure:** `build-and-env` (pinned deps, reproducible environment); `measurement-and-honesty` (reproducible-runs standard).
 
-### 5. [ANTICIPATED] Hidden deps / local paths break `pip install toolgym`
+### 5. [ANTICIPATED] Hidden deps / local paths break `pip install toolwright-rl`
 
 - **Symptom:** everything works in the repo checkout, but a fresh venv install fails to import, can't find schemas/task files, or drags in torch (env core must have zero heavyweight deps; training extras live in the `[train]` extra per CLAUDE.md).
-- **Likely cause:** package data (schemas/, tasks/) not declared in packaging config; absolute or repo-relative paths in code; imports from `training/` leaking into `toolgym/`; deps used but not declared.
+- **Likely cause:** package data (schemas/, tasks/) not declared in packaging config; absolute or repo-relative paths in code; imports from `training/` leaking into `toolwright_rl/`; deps used but not declared.
 - **How to check:** the clean-venv procedure — fresh venv, `pip install` the built wheel (not `-e .`), then run the README quickstart (a prompted agent in <20 lines is the Definition-of-done bar) from a directory *outside* the repo. [candidate — no pyproject exists yet; exact commands live in `build-and-env`.]
 - **Deep procedure:** `build-and-env` (full clean-venv verification and packaging traps); `artifact-standard` (installable-env defensibility checklist).
 
@@ -128,4 +128,4 @@ Three related sub-traps in the TRL GRPOTrainer loop:
 - Grounded in: plan.md ("The hard parts", "Budget & risks" Risk 1–3), CLAUDE.md ("Reward design" anti-hacking + expected failure modes, "Verifier", "Episode protocol", "Evaluation", "Engineering conventions", "Known risks / guardrails"), and the departing architect's answers of 2026-07-12 (trap ranking, never-break rules, 30–60% difficulty gate, full-matrix evidence bar).
 - All package paths, commands, and test suites are [candidate] — no code existed as of 2026-07-12.
 - Maintenance rule: on each confirmed failure, replace the matching anticipated entry with a dated observed note (or link its gallery entry) — this file should shrink toward zero anticipated entries over time.
-- Re-verify: `ls /Users/user/Documents/Projects/portfolio-project/toolgym-agentic-rl/toolgym /Users/user/Documents/Projects/portfolio-project/toolgym-agentic-rl/docs/gallery 2>/dev/null || echo "still pre-code: all entries remain anticipated"` — plus re-read plan.md and CLAUDE.md if either changed.
+- Re-verify: `ls /Users/user/Documents/Projects/portfolio-project/toolgym-agentic-rl/toolwright_rl /Users/user/Documents/Projects/portfolio-project/toolgym-agentic-rl/docs/gallery 2>/dev/null || echo "still pre-code: all entries remain anticipated"` — plus re-read plan.md and CLAUDE.md if either changed.

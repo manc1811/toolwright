@@ -1,15 +1,15 @@
 ---
 name: plan-fidelity
-description: Load-bearing plan decisions, invariants, hard scope boundaries, and the stop-and-ask rule for the ToolGym project. Use when tempted to diverge from plan.md, when deciding "should I add/skip/change X", "is this in scope", "can I use a bigger model", "can I skip the verifier audit", "can I add a second domain", "should I adjust the baseline", "can I switch off GRPO", or before starting any new phase of work.
+description: Load-bearing plan decisions, invariants, hard scope boundaries, and the stop-and-ask rule for the Toolwright project. Use when tempted to diverge from plan.md, when deciding "should I add/skip/change X", "is this in scope", "can I use a bigger model", "can I skip the verifier audit", "can I add a second domain", "should I adjust the baseline", "can I switch off GRPO", or before starting any new phase of work.
 ---
 
-# plan-fidelity — the invariants of ToolGym, and when to STOP AND ASK
+# plan-fidelity — the invariants of Toolwright, and when to STOP AND ASK
 
 **Status as of 2026-07-12: NO code exists.** Only `plan.md` and `CLAUDE.md` exist in the repo. Every in-repo path below is the planned layout per CLAUDE.md, not a file you can open. Every command below that touches project code is **[candidate]**.
 
 ## What this skill is
 
-ToolGym is (1) a pip-installable Gym-style multi-turn text-to-SQL tool-use environment over SQLite with programmatically verifiable rewards, and (2) a GRPO (Group Relative Policy Optimization) / RLVR (RL with Verifiable Rewards) training pipeline — TRL `GRPOTrainer` + LoRA (low-rank adapters), Qwen2.5-1.5B primary, vLLM rollouts; concepts explained in `domain-reference` — evaluated against a STRONG prompted baseline. This skill lists the decisions in `plan.md` and `CLAUDE.md` that are **load-bearing** — the project's value collapses if they break — and the rule that governs every one of them:
+Toolwright is (1) a pip-installable Gym-style multi-turn text-to-SQL tool-use environment over SQLite with programmatically verifiable rewards, and (2) a GRPO (Group Relative Policy Optimization) / RLVR (RL with Verifiable Rewards) training pipeline — TRL `GRPOTrainer` + LoRA (low-rank adapters), Qwen2.5-1.5B primary, vLLM rollouts; concepts explained in `domain-reference` — evaluated against a STRONG prompted baseline. This skill lists the decisions in `plan.md` and `CLAUDE.md` that are **load-bearing** — the project's value collapses if they break — and the rule that governs every one of them:
 
 > **THE RULE: If you are about to do anything this skill forbids, or anything the plan does not cover, you do not improvise. You STOP, state (a) what you want to do, (b) which plan invariant it touches, (c) why, and you ASK the owner (Mansi). Silently diverging from the plan — even to "improve" it — is the one failure mode this skill exists to prevent.**
 
@@ -63,7 +63,7 @@ Each of these will tempt you as "an easy simplification." Each is deliberate. Do
 |---|---|---|
 | `reset` gives schema **names only**, not full DDL | An inconvenience you could "fix" by including column info in the prompt | An explicit design decision (CLAUDE.md episode protocol) forcing `inspect_schema` use — it is what makes multi-turn behavior *necessary*, which is the whole point of a multi-turn RL environment |
 | Gold SQL and gold results are NEVER observable by the policy | Over-caution — surely error messages can quote the expected result? | The core anti-leakage invariant. No leak into prompts, error messages, or tool outputs, ever. One leak turns "learned SQL" into "learned to copy" |
-| Zero-torch env core (`toolgym/` has no heavyweight deps; training extras in `[train]`) | Packaging pedantry | What makes `pip install toolgym` a standalone OSS artifact a stranger can use — one of the five proof artifacts. Adding torch to the env core kills it |
+| Zero-torch env core (`toolwright_rl/` has no heavyweight deps; training extras in `[train]`) | Packaging pedantry | What makes `pip install toolwright-rl` a standalone OSS artifact a stranger can use — one of the five proof artifacts. Adding torch to the env core kills it |
 | Every training run is a checked-in YAML config (`training/configs/`, planned layout per CLAUDE.md) + wandb link in `docs/runs.md` | Bureaucracy slowing iteration | "No untracked experiments" / "no numbers in docs without a traceable run" — the reproducibility spine of every reported number |
 | Honest negative result is an acceptable outcome | A consolation prize to be avoided at all costs | An explicitly sanctioned ending (plan.md Risk 1, CLAUDE.md). A rigged win over a strawman is *project failure*; a rigorous negative analysis is publishable and senior. This removes every incentive to cheat the comparison |
 | Degenerate-query penalties added ONLY in response to observed hacking, each documented | Something to preemptively hard-code | The reward-hacking gallery's raw material. Preemptive penalties destroy the catch → diagnose → fix → retrain-delta case studies, the most senior artifact in the project |

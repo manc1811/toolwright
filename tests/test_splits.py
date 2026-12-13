@@ -9,16 +9,16 @@ from importlib import resources
 
 import pytest
 
-import toolgym
-from toolgym.envs.sql.schemas import SCHEMAS
-from toolgym.envs.sql.splits import (
+import toolwright_rl
+from toolwright_rl.envs.sql.schemas import SCHEMAS
+from toolwright_rl.envs.sql.splits import (
     SplitIntegrityError,
     build_manifest,
     content_hash,
     load_split,
     stratified_split,
 )
-from toolgym.envs.sql.tasks import load_tasks
+from toolwright_rl.envs.sql.tasks import load_tasks
 
 # Pinned here AND in the manifest: changing the eval set takes two deliberate edits.
 FROZEN_VERSION = "v0.1-dev"
@@ -26,7 +26,7 @@ FROZEN_EVAL_SHA256 = "204caf2ec1cd6630fd7ac728f2a7cc4acd6d52074ab07bb35916067492
 
 
 def manifest() -> dict:
-    entry = resources.files("toolgym.envs.sql.splits") / f"{FROZEN_VERSION}.json"
+    entry = resources.files("toolwright_rl.envs.sql.splits") / f"{FROZEN_VERSION}.json"
     return json.loads(entry.read_text(encoding="utf-8"))
 
 
@@ -94,4 +94,4 @@ def test_removing_a_task_is_detected() -> None:
 
 
 def test_split_is_exported_at_top_level() -> None:
-    assert toolgym.load_split(FROZEN_VERSION).eval_sha256 == FROZEN_EVAL_SHA256
+    assert toolwright_rl.load_split(FROZEN_VERSION).eval_sha256 == FROZEN_EVAL_SHA256

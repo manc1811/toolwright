@@ -13,11 +13,11 @@ from pathlib import Path
 
 import pytest
 
-from toolgym.envs.sql.database import ensure_database
-from toolgym.envs.sql.executor import SqlExecutor
-from toolgym.envs.sql.lint import drop_predicate, find_predicates, predicate_drop_lint
-from toolgym.envs.sql.schemas import SCHEMAS
-from toolgym.envs.sql.tasks import load_tasks
+from toolwright_rl.envs.sql.database import ensure_database
+from toolwright_rl.envs.sql.executor import SqlExecutor
+from toolwright_rl.envs.sql.lint import drop_predicate, find_predicates, predicate_drop_lint
+from toolwright_rl.envs.sql.schemas import SCHEMAS
+from toolwright_rl.envs.sql.tasks import load_tasks
 
 
 def texts(sql: str) -> list[tuple[str, str]]:

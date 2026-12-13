@@ -23,7 +23,7 @@ the first.
 
 ## 2. How the verifier works
 
-File: [`toolgym/envs/sql/verifier.py`](../toolgym/envs/sql/verifier.py). Rules:
+File: [`toolwright_rl/envs/sql/verifier.py`](../toolwright_rl/envs/sql/verifier.py). Rules:
 [`verifier_rules.md`](verifier_rules.md).
 
 The model ends an episode with `final_answer(answer)`, one string.
@@ -57,8 +57,8 @@ time and each was caught.
 
 ## 3. How the rewards work
 
-File: [`toolgym/core/reward.py`](../toolgym/core/reward.py), applied in
-[`toolgym/core/env.py`](../toolgym/core/env.py).
+File: [`toolwright_rl/core/reward.py`](../toolwright_rl/core/reward.py), applied in
+[`toolwright_rl/core/env.py`](../toolwright_rl/core/env.py).
 
 | Term | Pays | Default |
 |---|---|---|
@@ -139,12 +139,12 @@ first, one concern per commit.
 | # | File | What to look for |
 |---|---|---|
 | 1 | [`docs/verifier_rules.md`](verifier_rules.md) | The rules, in plain English, with what each one errs toward |
-| 2 | [`toolgym/envs/sql/verifier.py`](../toolgym/envs/sql/verifier.py) | `cell_equal` (gold-driven rules), `compare_rows` (multiset by hashing, or by matching when tolerances apply), `parse_value_answer`, `verify` |
+| 2 | [`toolwright_rl/envs/sql/verifier.py`](../toolwright_rl/envs/sql/verifier.py) | `cell_equal` (gold-driven rules), `compare_rows` (multiset by hashing, or by matching when tolerances apply), `parse_value_answer`, `verify` |
 | 3 | [`tests/test_verifier.py`](../tests/test_verifier.py), [`tests/test_verifier_properties.py`](../tests/test_verifier_properties.py) | One test per rule; the metamorphic properties |
-| 4 | [`toolgym/envs/sql/lint.py`](../toolgym/envs/sql/lint.py), [`tests/test_lint.py`](../tests/test_lint.py) | Dropping each filter to prove it matters |
-| 5 | [`toolgym/envs/sql/tasks/shop.yaml`](../toolgym/envs/sql/tasks/shop.yaml), [`transit.yaml`](../toolgym/envs/sql/tasks/transit.yaml) | The six rewritten tasks (`git show 762df40`) |
-| 6 | [`toolgym/envs/sql/splits/__init__.py`](../toolgym/envs/sql/splits/__init__.py), [`splits/v0.1-dev.json`](../toolgym/envs/sql/splits/v0.1-dev.json), [`tests/test_splits.py`](../tests/test_splits.py), [`scripts/freeze_split.py`](../scripts/freeze_split.py) | Stratified split, content hash, drift detection |
-| 7 | [`toolgym/core/reward.py`](../toolgym/core/reward.py), [`toolgym/core/env.py`](../toolgym/core/env.py) | The two reward fixes and the dominance rule (`git show 850313d`) |
+| 4 | [`toolwright_rl/envs/sql/lint.py`](../toolwright_rl/envs/sql/lint.py), [`tests/test_lint.py`](../tests/test_lint.py) | Dropping each filter to prove it matters |
+| 5 | [`toolwright_rl/envs/sql/tasks/shop.yaml`](../toolwright_rl/envs/sql/tasks/shop.yaml), [`transit.yaml`](../toolwright_rl/envs/sql/tasks/transit.yaml) | The six rewritten tasks (`git show 762df40`) |
+| 6 | [`toolwright_rl/envs/sql/splits/__init__.py`](../toolwright_rl/envs/sql/splits/__init__.py), [`splits/v0.1-dev.json`](../toolwright_rl/envs/sql/splits/v0.1-dev.json), [`tests/test_splits.py`](../tests/test_splits.py), [`scripts/freeze_split.py`](../scripts/freeze_split.py) | Stratified split, content hash, drift detection |
+| 7 | [`toolwright_rl/core/reward.py`](../toolwright_rl/core/reward.py), [`toolwright_rl/core/env.py`](../toolwright_rl/core/env.py) | The two reward fixes and the dominance rule (`git show 850313d`) |
 | 8 | [`eval/hacking.py`](../eval/hacking.py) | The attack catalogue and the checks |
 | 9 | [`tests/test_reward_hacking.py`](../tests/test_reward_hacking.py), [`tests/test_tasks.py`](../tests/test_tasks.py) (KV-1 guard) | Regression tests |
 | 10 | [`docs/reward_hacking_gallery.md`](reward_hacking_gallery.md), [`docs/hacking/`](hacking/), [`scripts/reward_hacking_report.py`](../scripts/reward_hacking_report.py) | The headline artifact and its raw data |

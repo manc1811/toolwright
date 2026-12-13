@@ -15,9 +15,6 @@ Spider and BIRD are both CC BY-SA 4.0 (BIRD's databases carry mixed licences inc
 
 Recommendation: use Spider and BIRD for question patterns only; write and synthesise every task ourselves on our own schemas. Then the wheel has one licence. The package licence itself (Apache-2.0 or MIT) is also undecided; no `LICENSE` file exists yet.
 
-### O-4. The name
-`toolgym` returns 404 on PyPI (free). But arXiv 2601.06328 v1 was titled "ToolGym" (renamed "C-World" in v2), a `ToolGym` Hugging Face organisation is live, and two small GitHub repos use the name, one with a near-identical pitch. Free alternatives checked: `turnsql`, `querydojo`, `sqldojo`. Renaming costs minutes now and much more after publication.
-
 ### O-5. Held-out schema and held-out size
 The fully held-out schema should be chosen before it is used for anything, including few-shot examples. Proposed: `hotel`. Separately, at a 45% success rate a single measured rate has a 95% interval of about ±13 points with 60 tasks, ±10 with 100, ±8 with 150. A suite near the top of the 300-500 band with 150+ held-out tasks, plus paired per-task comparison, is what makes a realistic gain detectable.
 
@@ -63,7 +60,7 @@ D-33, the Mac baseline run in [`runs.md`](runs.md), and D-35.
 | ID | Decision | Why |
 |---|---|---|
 | D-1 | uv with a committed `uv.lock`; `pyproject.toml` gives compatibility floors | The skill left the lock tool open. Exact pins in a library's metadata would break users' installs; the lockfile gives exact reproducibility for development and CI |
-| D-2 | hatchling build backend; only `toolgym/` goes in the wheel | Ships non-Python files in the package by default, which avoids the "task files missing from the wheel" trap |
+| D-2 | hatchling build backend; only `toolwright_rl/` goes in the wheel | Ships non-Python files in the package by default, which avoids the "task files missing from the wheel" trap |
 | D-3 | GitHub Actions for CI, on Linux and macOS, Python 3.11 to 3.13 | The skill left the provider open. The OS and version matrix is what tests data determinism |
 | D-4 | mypy in strict mode | "Typed" without a checker is unenforced |
 | D-5 | Tasks are YAML; PyYAML is the only runtime dependency | `CLAUDE.md` says YAML/JSON. Multi-line SQL is unreadable in JSON. (TOML via the standard library would be zero-dependency, but the plan names YAML) |
@@ -79,7 +76,7 @@ D-33, the Mac baseline run in [`runs.md`](runs.md), and D-35.
 | D-15 | Table-name lookup is case-insensitive | That is SQLite's own rule, not a leniency |
 | D-16 | Data randomness is built on `random.Random.random()` only, with no `math` functions | Python guarantees only `random()` is stable across versions |
 | D-17 | Each schema pins a content fingerprint; a build that produces anything else is rejected | Turns "the data is deterministic" into something that fails loudly |
-| D-18 | Databases are generated on first use and cached (default `~/.cache/toolgym`), not shipped in the wheel | Keeps the wheel at tens of kilobytes |
+| D-18 | Databases are generated on first use and cached (default `~/.cache/toolwright`), not shipped in the wheel | Keeps the wheel at tens of kilobytes |
 | D-19 | SQLite statement cache is off in the executor | Found by a failing test: a reused prepared statement is cut off at a different point than a fresh one |
 | D-20 | First two schemas are `shop` and `transit`; all entities except prefectures are fictional | One familiar and one unfamiliar schema; no answer is a world fact |
 | D-21 | Difficulty tags L1-L5 describe the shape of the gold SQL | Matches the per-difficulty reporting the plan requires |
@@ -101,3 +98,4 @@ D-33, the Mac baseline run in [`runs.md`](runs.md), and D-35.
 | D-37 | **Prompted baseline**: the environment's system prompt plus two worked example episodes (train tasks `shop-015`, `transit-018`, played live against the environment) and four reminders; greedy decoding; same turn cap | The plan's "tool docs, 2-3 few-shot episodes, self-correction, same turn cap". Self-correction is the environment returning each error with turns left. Not yet tuned: tuning happens on train tasks only, before the Phase 3 freeze |
 | D-38 | **Results table method**: RL as mean ± sample std over training seeds; difference as a paired bootstrap 95% interval over tasks (both languages of a task resampled together, 10,000 resamples, fixed seed) | Seed spread alone ignores how few tasks there are; the bootstrap over tasks shows that. Rejected: a t-test over 3 seeds (too few points to say anything) |
 | D-39 | **Arguments may not contain three backticks**; such a call is refused as a malformed fence (found by Hypothesis, 2026-10-22) | Loosening fence detection would widen parser leniency, a reward-hacking surface. SQL and answers never need three backticks |
+| D-40 | **The project is named Toolwright** (decision O-4, 2026-12-13). The Python package is `toolwright_rl` and installs as `toolwright-rl`; the GitHub repository is `manc1811/toolwright` | The old name, ToolGym, was already used by an arXiv paper and a Hugging Face organisation (`research/training-stack.md` section 5). `toolwright` itself is taken on PyPI by an unrelated AI-tools project that also installs a `toolwright` module, so a package of that name could never be published and would overwrite the other if both were installed. `toolwright-rl` / `toolwright_rl` are free. Documents dated before 2026-12-13 use the old name |

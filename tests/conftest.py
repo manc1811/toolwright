@@ -6,13 +6,13 @@ from pathlib import Path
 
 import pytest
 
-from toolgym.envs.sql.executor import ExecutorLimits, SqlExecutor
+from toolwright_rl.envs.sql.executor import ExecutorLimits, SqlExecutor
 
 
 @pytest.fixture(scope="session")
 def cache_dir(tmp_path_factory: pytest.TempPathFactory) -> Path:
     """One database cache for the whole test session (schemas are built once)."""
-    return tmp_path_factory.mktemp("toolgym-cache")
+    return tmp_path_factory.mktemp("toolwright_rl-cache")
 
 
 @pytest.fixture

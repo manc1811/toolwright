@@ -33,10 +33,10 @@ from typing import Any
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-import toolgym  # noqa: E402
+import toolwright_rl  # noqa: E402
 from eval.metrics import episode_metrics, summarize  # noqa: E402
 from eval.prompting import FEW_SHOT_TASKS, build_examples, with_examples  # noqa: E402
-from toolgym.envs.sql import verifier  # noqa: E402
+from toolwright_rl.envs.sql import verifier  # noqa: E402
 
 
 def _git(*args: str) -> str:
@@ -45,7 +45,7 @@ def _git(*args: str) -> str:
 
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
-    p = argparse.ArgumentParser(description="Evaluate a model on a frozen ToolGym split.")
+    p = argparse.ArgumentParser(description="Evaluate a model on a frozen Toolwright split.")
     p.add_argument("--run-name", required=True)
     p.add_argument("--model", default="Qwen/Qwen2.5-1.5B-Instruct")
     p.add_argument(
@@ -70,7 +70,7 @@ def main(argv: list[str] | None = None) -> None:
     args = parse_args(argv)
     from eval.hf_model import HFChatPolicy
 
-    split = toolgym.load_split(args.split)  # refuses a drifted split
+    split = toolwright_rl.load_split(args.split)  # refuses a drifted split
     side = split.eval if args.side == "eval" else split.train
     tasks = [t for t in side if args.tasks is None or t.task_id in args.tasks]
     if args.tasks is not None and len(tasks) != len(args.tasks):
@@ -121,7 +121,7 @@ def main(argv: list[str] | None = None) -> None:
                     "tasks": [t.task_id for t in tasks],
                     "git_commit": _git("rev-parse", "HEAD"),
                     "git_dirty": _git("status", "--porcelain") != "",
-                    "env_version": toolgym.__version__,
+                    "env_version": toolwright_rl.__version__,
                     "verifier_version": verifier.VERIFIER_VERSION,
                     "verifier_audit_status": verifier.AUDIT_STATUS,
                     "torch": torch.__version__,
@@ -144,7 +144,7 @@ def main(argv: list[str] | None = None) -> None:
             row = json.loads(line)
             done.add((row["record"]["task_id"], row["record"]["lang"]))
 
-    with toolgym.make("sql") as env:
+    with toolwright_rl.make("sql") as env:
         examples = {lang: build_examples(env, split, lang) for lang in args.langs}
         todo = [(t, lang) for t in tasks for lang in args.langs if (t.task_id, lang) not in done]
         print(f"{len(done)} episodes already done, {len(todo)} to run -> {out}")
@@ -156,7 +156,7 @@ def main(argv: list[str] | None = None) -> None:
                     messages = with_examples(messages, examples[lang])
                 return policy(messages)
 
-            record = toolgym.run_episode(env, task, act, lang=lang, split=args.side)
+            record = toolwright_rl.run_episode(env, task, act, lang=lang, split=args.side)
             after = policy.stats.snapshot()
             generation = {
                 k: round(after[k] - before[k], 2) for k in after if k != "max_prompt_tokens"
@@ -175,7 +175,7 @@ def main(argv: list[str] | None = None) -> None:
 
     rows = []
     for line in episodes_file.read_text(encoding="utf-8").splitlines():
-        record = toolgym.EpisodeRecord.from_dict(json.loads(line)["record"])
+        record = toolwright_rl.EpisodeRecord.from_dict(json.loads(line)["record"])
         rows.append(episode_metrics(record))
     metrics = summarize(rows)
     (out / "metrics.json").write_text(json.dumps(metrics, indent=2) + "\n", encoding="utf-8")

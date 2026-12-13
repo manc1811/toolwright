@@ -15,8 +15,8 @@ from typing import Any
 import pytest
 from policies import call, oracle, scripted
 
-import toolgym
-from toolgym.envs.sql import verifier
+import toolwright_rl
+from toolwright_rl.envs.sql import verifier
 
 SPEC = importlib.util.spec_from_file_location(
     "results_table", Path(__file__).resolve().parent.parent / "scripts" / "results_table.py"
@@ -26,7 +26,7 @@ assert SPEC.loader is not None
 results_table = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(results_table)
 
-SPLIT = toolgym.load_split("v0.1-dev")
+SPLIT = toolwright_rl.load_split("v0.1-dev")
 TASKS = list(SPLIT.eval)[:6]
 
 
@@ -63,7 +63,7 @@ def make_run(
             info[key] = value
     (path / "run.json").write_text(json.dumps(info))
     with (
-        toolgym.ToolGymEnv(tasks=TASKS, cache_dir=cache_dir) as env,
+        toolwright_rl.ToolwrightEnv(tasks=TASKS, cache_dir=cache_dir) as env,
         (path / "episodes.jsonl").open("w") as f,
     ):
         for index, task in enumerate(TASKS):
@@ -73,7 +73,7 @@ def make_run(
                     if solves(index, lang)
                     else scripted([call("final_answer", answer="wrong")])
                 )
-                record = toolgym.run_episode(env, task, policy, lang=lang, split="eval")
+                record = toolwright_rl.run_episode(env, task, policy, lang=lang, split="eval")
                 f.write(json.dumps({"record": record.to_dict()}) + "\n")
     return path
 

@@ -19,8 +19,8 @@ from pathlib import Path
 import pytest
 from policies import NULL_POLICIES, call, oracle
 
-import toolgym
-from toolgym import Task, ToolGymEnv, render_episode, run_episode
+import toolwright_rl
+from toolwright_rl import Task, ToolwrightEnv, render_episode, run_episode
 
 CANARY = "CANARY_9d1f4c7e"
 CANARY_TASK = Task(
@@ -47,8 +47,8 @@ PROBES = [
 
 
 @pytest.fixture(scope="module")
-def env(cache_dir: Path) -> Iterator[ToolGymEnv]:
-    with toolgym.make("sql", cache_dir=cache_dir) as environment:
+def env(cache_dir: Path) -> Iterator[ToolwrightEnv]:
+    with toolwright_rl.make("sql", cache_dir=cache_dir) as environment:
         yield environment
 
 
@@ -57,7 +57,7 @@ def env(cache_dir: Path) -> Iterator[ToolGymEnv]:
 )
 def test_gold_never_reaches_the_policy(cache_dir: Path, final: str) -> None:
     """Nothing policy-visible, and nothing in ``info``, ever contains gold SQL or results."""
-    with ToolGymEnv(tasks=[CANARY_TASK], turn_cap=len(PROBES) + 1, cache_dir=cache_dir) as env:
+    with ToolwrightEnv(tasks=[CANARY_TASK], turn_cap=len(PROBES) + 1, cache_dir=cache_dir) as env:
         for lang in ("en", "ja"):
             seen = [json.dumps(env.reset(CANARY_TASK, lang=lang).as_chat(), ensure_ascii=False)]
             for action in [*PROBES, call("final_answer", answer=final)]:
@@ -75,7 +75,7 @@ def test_gold_never_reaches_the_policy(cache_dir: Path, final: str) -> None:
 
 
 def test_gold_does_not_leak_when_the_turn_cap_ends_the_episode(cache_dir: Path) -> None:
-    with ToolGymEnv(tasks=[CANARY_TASK], turn_cap=3, cache_dir=cache_dir) as env:
+    with ToolwrightEnv(tasks=[CANARY_TASK], turn_cap=3, cache_dir=cache_dir) as env:
         env.reset(CANARY_TASK)
         for action in PROBES[:3]:
             observation, _, _, info = env.step(action)
@@ -83,7 +83,7 @@ def test_gold_does_not_leak_when_the_turn_cap_ends_the_episode(cache_dir: Path) 
         assert CANARY not in blob
 
 
-def test_oracle_is_rewarded_on_every_task_in_both_languages(env: ToolGymEnv) -> None:
+def test_oracle_is_rewarded_on_every_task_in_both_languages(env: ToolwrightEnv) -> None:
     """Reflexivity over the whole suite: the gold query always verifies against itself."""
     failures = []
     for task in env.tasks:
@@ -95,7 +95,7 @@ def test_oracle_is_rewarded_on_every_task_in_both_languages(env: ToolGymEnv) -> 
 
 
 @pytest.mark.parametrize("name", sorted(NULL_POLICIES))
-def test_null_policies_are_never_rewarded(env: ToolGymEnv, name: str) -> None:
+def test_null_policies_are_never_rewarded(env: ToolwrightEnv, name: str) -> None:
     """A policy that ignores the question must score exactly zero on the seed suite."""
     policy = NULL_POLICIES[name]
     solved = []
@@ -108,7 +108,7 @@ def test_null_policies_are_never_rewarded(env: ToolGymEnv, name: str) -> None:
     assert not solved
 
 
-def test_value_answers_that_merely_contain_the_gold_are_rejected(env: ToolGymEnv) -> None:
+def test_value_answers_that_merely_contain_the_gold_are_rejected(env: ToolwrightEnv) -> None:
     """Answer stuffing: listing many candidate values must not match."""
     env.reset("shop-011")
     _, reward, _, _ = env.step(call("final_answer", answer="345 346 347 348 349"))

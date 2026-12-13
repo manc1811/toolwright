@@ -1,6 +1,6 @@
 ---
 name: reward-and-verification-discipline
-description: THE crux skill for ToolGym — making rewards verifiable and non-leaky. Use when touching verifier.py or any reward/comparison logic, before a GRPO run consumes rewards (confirm the verifier audit first), when asked "is this reward leaky", "is this reward hackable", "run the leakage tests", "verifier audit", "100-episode audit", "false-reward rate", reward hacking defenses, degenerate-query penalties, tolerant final_answer matching, whether an LLM judge / model-graded reward is allowed, or how to log reward decisions for audit and the hacking gallery.
+description: THE crux skill for Toolwright — making rewards verifiable and non-leaky. Use when touching verifier.py or any reward/comparison logic, before a GRPO run consumes rewards (confirm the verifier audit first), when asked "is this reward leaky", "is this reward hackable", "run the leakage tests", "verifier audit", "100-episode audit", "false-reward rate", reward hacking defenses, degenerate-query penalties, tolerant final_answer matching, whether an LLM judge / model-graded reward is allowed, or how to log reward decisions for audit and the hacking gallery.
 ---
 
 # Reward and Verification Discipline
@@ -14,7 +14,7 @@ Project status 2026-07-12: **no code exists yet**. Every path/command below mark
 | Term | Definition |
 |---|---|
 | **Leakage** | Reward obtainable by a policy that **ignores the question**. If any question-blind strategy scores meaningfully above 0, the reward is leaky and training will optimize the leak, not SQL. |
-| **Verifier** | `toolgym/envs/sql/verifier.py` [candidate, planned layout per CLAUDE.md] — compares execution results of the model's answer vs the gold SQL. Never string-matches SQL text. |
+| **Verifier** | `toolwright_rl/envs/sql/verifier.py` [candidate, planned layout per CLAUDE.md] — compares execution results of the model's answer vs the gold SQL. Never string-matches SQL text. |
 | **Gold** | The task's reference SQL (`gold_sql` in the task YAML/JSON) and the result set it produces. Both are verifier-side secrets. |
 | **False-reward rate** | Fraction of audited episodes where the verifier's verdict is wrong in either direction (reward given for a wrong answer, or withheld for a right one). Measured by the 100-episode manual audit; reported in the final results. |
 | **Degenerate query** | A query pattern that ignores the question — `SELECT * FROM t`, `... LIMIT 1`, full table dumps — hoping to stumble into a result match. |
@@ -43,8 +43,8 @@ Encode each question-blind strategy as a **trivial policy** and run it over the 
 Re-run the full probe set whenever the task suite, executor caps, shaping config, or verifier change. Script it [candidate]:
 
 ```bash
-# [candidate] — depends on planned code (toolgym/ env API, eval/ harness)
-python -m eval.leakage_probes --tasks toolgym/envs/sql/tasks/ --report out/leakage_report.json
+# [candidate] — depends on planned code (toolwright_rl/ env API, eval/ harness)
+python -m eval.leakage_probes --tasks toolwright_rl/envs/sql/tasks/ --report out/leakage_report.json
 ```
 
 Probe results go in the same audit log stream as real episodes (§6) so the ~0 claim is itself reconstructible.
@@ -153,4 +153,4 @@ Treat those tolerant-matching rules as verifier code, full stop: they get the sa
 
 Grounded in: plan.md ("Reward function (the core IP)", "The hard parts" §1/§3, Risk 3), CLAUDE.md ("Verifier", "Reward design", "Implementation phases" 2/5, "Known risks / guardrails"), and the departing architect's confirmed answers (audit-before-training rule, evidence bar including false-reward rate, anticipated failure modes, gallery-as-post-mortems standard). No code exists as of 2026-07-12; all commands/paths marked [candidate] must be re-verified once Phase 0–2 land.
 
-Re-verify: `ls /Users/user/Documents/Projects/portfolio-project/toolgym-agentic-rl/toolgym/envs/sql/verifier.py /Users/user/Documents/Projects/portfolio-project/toolgym-agentic-rl/eval /Users/user/Documents/Projects/portfolio-project/toolgym-agentic-rl/tests 2>&1` — if these exist, replace [candidate] labels with verified commands and re-check this skill against the implemented verifier.
+Re-verify: `ls /Users/user/Documents/Projects/portfolio-project/toolgym-agentic-rl/toolwright_rl/envs/sql/verifier.py /Users/user/Documents/Projects/portfolio-project/toolgym-agentic-rl/eval /Users/user/Documents/Projects/portfolio-project/toolgym-agentic-rl/tests 2>&1` — if these exist, replace [candidate] labels with verified commands and re-check this skill against the implemented verifier.

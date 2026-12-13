@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 import yaml
 
-from toolgym import RewardConfig, load_split
+from toolwright_rl import RewardConfig, load_split
 
 CONFIGS = Path(__file__).resolve().parent.parent / "training" / "configs"
 FILES = sorted(CONFIGS.glob("*.yaml"))

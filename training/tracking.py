@@ -25,7 +25,7 @@ class RunTracker:
         *,
         root: Path = Path("runs"),
         use_wandb: bool = False,
-        project: str = "toolgym",
+        project: str = "toolwright",
         resume: bool = False,
     ) -> None:
         """Start a run, or with ``resume=True`` continue one with the identical config."""

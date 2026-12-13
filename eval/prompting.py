@@ -21,7 +21,7 @@ from __future__ import annotations
 import json
 from collections.abc import Callable
 
-from toolgym import Split, Task, ToolGymEnv
+from toolwright_rl import Split, Task, ToolwrightEnv
 
 FEW_SHOT_TASKS: tuple[str, ...] = ("shop-015", "transit-018")
 """Fixed, from the train side of v0.1-dev. Changing them changes the baseline: new run."""
@@ -40,11 +40,11 @@ def _call(tool: str, **args: str) -> str:
     return f"```json\n{payload}\n```"
 
 
-Step = Callable[[ToolGymEnv], str]
+Step = Callable[[ToolwrightEnv], str]
 
 
-def _scripts() -> dict[str, list[str | Callable[[ToolGymEnv], str]]]:
-    def value_answer(env: ToolGymEnv) -> str:
+def _scripts() -> dict[str, list[str | Callable[[ToolwrightEnv], str]]]:
+    def value_answer(env: ToolwrightEnv) -> str:
         cell = env.episode_record().gold_result["rows"][0][0]
         return _call("final_answer", answer=str(cell))
 
@@ -87,7 +87,7 @@ def _scripts() -> dict[str, list[str | Callable[[ToolGymEnv], str]]]:
     }
 
 
-def _render(env: ToolGymEnv, task: Task, lang: str, steps: list[str | Step]) -> str:
+def _render(env: ToolwrightEnv, task: Task, lang: str, steps: list[str | Step]) -> str:
     obs = env.reset(task, lang=lang)
     lines = [f"User: {obs.text}"]
     for step in steps:
@@ -103,7 +103,7 @@ def _render(env: ToolGymEnv, task: Task, lang: str, steps: list[str | Step]) -> 
     return "\n\n".join(lines)
 
 
-def build_examples(env: ToolGymEnv, split: Split, lang: str) -> str:
+def build_examples(env: ToolwrightEnv, split: Split, lang: str) -> str:
     """The worked-examples block for one language, played live against ``env``."""
     eval_ids = {t.task_id for t in split.eval}
     train = {t.task_id: t for t in split.train}

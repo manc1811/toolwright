@@ -7,7 +7,7 @@ Empty. Cases can only appear once training starts in Phase 4. Nothing here will 
 To capture a transcript:
 
 ```python
-from toolgym import render_episode
+from toolwright_rl import render_episode
 
 open("docs/gallery/NN-short-name.md", "w").write(render_episode(record))
 ```

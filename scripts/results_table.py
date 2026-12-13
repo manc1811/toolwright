@@ -39,7 +39,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from eval.metrics import episode_metrics  # noqa: E402
-from toolgym import EpisodeRecord  # noqa: E402
+from toolwright_rl import EpisodeRecord  # noqa: E402
 
 BOOTSTRAP_RESAMPLES = 10_000
 BOOTSTRAP_SEED = 20261022

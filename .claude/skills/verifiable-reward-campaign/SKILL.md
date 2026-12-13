@@ -1,16 +1,16 @@
 ---
 name: verifiable-reward-campaign
-description: Decision-gated campaign plan for the whole reward-hardening arc — the sequencer for ToolGym training. Run this when you are about to start a GRPO run, wondering "can I train yet", "which gate am I at", "what must be true before the next run", when a training gate fails and you need the branch to take, or when a reward-hacking transcript must be captured at the right point in the loop. Covers Gate 0 verifier audit, Gate 1 leakage probes, Gate 2 baseline banding (30–60%), Gate 3 first-run expectations, Gate 4 reward iteration, and Gate 5 the honest final claim with 3 seeds.
+description: Decision-gated campaign plan for the whole reward-hardening arc — the sequencer for Toolwright training. Run this when you are about to start a GRPO run, wondering "can I train yet", "which gate am I at", "what must be true before the next run", when a training gate fails and you need the branch to take, or when a reward-hacking transcript must be captured at the right point in the loop. Covers Gate 0 verifier audit, Gate 1 leakage probes, Gate 2 baseline banding (30–60%), Gate 3 first-run expectations, Gate 4 reward iteration, and Gate 5 the honest final claim with 3 seeds.
 ---
 
 # Verifiable-Reward Campaign Plan
 
-An executable, decision-gated runbook for taking ToolGym from "verifier exists" to "defensible baseline-vs-RL claim" without ever training against a gamed or leaky reward. Work the gates **in order**. A gate is passed only when its exit condition is met and recorded; nothing downstream starts early.
+An executable, decision-gated runbook for taking Toolwright from "verifier exists" to "defensible baseline-vs-RL claim" without ever training against a gamed or leaky reward. Work the gates **in order**. A gate is passed only when its exit condition is met and recorded; nothing downstream starts early.
 
 **Project state (2026-07-12): NO code exists yet.** Every command below is **[candidate]** — a planned invocation consistent with CLAUDE.md's planned layout, not a verified one. Every expected number comes from the plan's stated targets, never from measurement (none exist). Every failure mode is an **anticipated trap**, not observed history. When code lands, replace [candidate] commands with real ones and keep this file current.
 
 **Definitions (used throughout):**
-- **Verifier** — `toolgym/envs/sql/verifier.py` (planned layout per CLAUDE.md): compares execution results of the model's answer vs the gold SQL. Never string-matches SQL text.
+- **Verifier** — `toolwright_rl/envs/sql/verifier.py` (planned layout per CLAUDE.md): compares execution results of the model's answer vs the gold SQL. Never string-matches SQL text.
 - **False-reward rate** — fraction of episodes where the verifier assigns reward the gold answer does not deserve (either direction), measured by the 100-episode manual audit.
 - **Leakage** — any way a policy can earn reward without actually solving the task (verifier bug, degenerate-query lottery, gold results observable, parser leniency).
 - **Trivial-policy probe** — a hand-scripted non-learning "policy" that plays one degenerate strategy; used to measure how much reward that strategy leaks.
@@ -41,7 +41,7 @@ Architect answer 2, discipline rule 1: **never launch a training run against a v
 **Entry criteria:** Phase 2 (per CLAUDE.md) verifier comparison logic implemented; Hypothesis property tests written over it; task suite large enough to sample audit episodes from.
 
 **Actions:**
-1. Run property tests: `pytest toolgym/envs/sql/ -k verifier` **[candidate]** — Hypothesis suite over result-set comparison: order-insensitivity (order-sensitive iff gold has ORDER BY), int/float/decimal and date normalization, NULL semantics, duplicate-row multiset semantics, empty-set vs error distinction (all per CLAUDE.md verifier spec).
+1. Run property tests: `pytest toolwright_rl/envs/sql/ -k verifier` **[candidate]** — Hypothesis suite over result-set comparison: order-insensitivity (order-sensitive iff gold has ORDER BY), int/float/decimal and date normalization, NULL semantics, duplicate-row multiset semantics, empty-set vs error distinction (all per CLAUDE.md verifier spec).
 2. Run the scripted audit helper (CLAUDE.md Phase 2 names one) over ≥100 episodes: `python -m eval.reward_audit --n 100` **[candidate — command name per `reward-and-verification-discipline` §4]**. Hand-check each reward assignment against the transcript and gold execution.
 3. Compute and record the **false-reward rate** — this exact number later ships in the final report (architect answer #3 makes it part of the minimum evidence bar).
 4. Fix every discrepancy found; if any fix touches comparison logic, the audit count resets — re-run the full 100.
@@ -63,7 +63,7 @@ Cheap, scripted trivial policies played against the frozen env. If a policy that
 
 **Entry criteria:** Gate 0 passed; env v0.1 frozen (the Phase 2 freeze, per CLAUDE.md — Gate 1 runs against that freeze); splits defined.
 
-**Actions:** run the **full probe set defined in `reward-and-verification-discipline` §2** — that skill owns the probe definitions and pass criteria — over the task suite and record mean reward: `python -m eval.leakage_probes --tasks toolgym/envs/sql/tasks/ --report out/leakage_report.json` **[candidate — command name per `reward-and-verification-discipline` §2]**. The five probes (names per that skill; all anticipated traps from plan.md "hard parts" + CLAUDE.md expected failure modes):
+**Actions:** run the **full probe set defined in `reward-and-verification-discipline` §2** — that skill owns the probe definitions and pass criteria — over the task suite and record mean reward: `python -m eval.leakage_probes --tasks toolwright_rl/envs/sql/tasks/ --report out/leakage_report.json` **[candidate — command name per `reward-and-verification-discipline` §2]**. The five probes (names per that skill; all anticipated traps from plan.md "hard parts" + CLAUDE.md expected failure modes):
 
 | Probe (per `reward-and-verification-discipline` §2) | Strategy | EXPECTED reward |
 |---|---|---|
@@ -237,4 +237,4 @@ Grounded in (as of 2026-07-12, before any code exists):
 - **Departing architect's answers** (2026-07-12 brief): the never-train-pre-audit rule (architect answer 2, discipline rule 1 — as cited in Gate 0), the 30–60% band as the top-risk defense (answer 1), the full-matrix evidence bar incl. false-reward rate (answer 3), anticipated traps list (answer 4), gallery-as-post-mortems quality bar (answer 5).
 
 No commands, numbers, or failures in this file are measured or observed; all are [candidate]/planned/anticipated. Re-verify with:
-`ls /Users/user/Documents/Projects/portfolio-project/toolgym-agentic-rl/toolgym /Users/user/Documents/Projects/portfolio-project/toolgym-agentic-rl/training /Users/user/Documents/Projects/portfolio-project/toolgym-agentic-rl/eval 2>/dev/null || echo "still pre-code: keep [candidate] labels"`
+`ls /Users/user/Documents/Projects/portfolio-project/toolgym-agentic-rl/toolwright_rl /Users/user/Documents/Projects/portfolio-project/toolgym-agentic-rl/training /Users/user/Documents/Projects/portfolio-project/toolgym-agentic-rl/eval 2>/dev/null || echo "still pre-code: keep [candidate] labels"`

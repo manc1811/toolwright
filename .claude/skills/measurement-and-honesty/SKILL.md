@@ -1,11 +1,11 @@
 ---
 name: measurement-and-honesty
-description: How to report ToolGym results without lying. Use when asking "can I report this number", "is this measurement valid", reporting success rates, building the baseline-vs-RL table, deciding what counts as a "win", setting up train/held-out splits, freezing the eval suite, running the 3-seed sweep, computing mean±std, recording a run in docs/runs.md, linking wandb runs, making gallery numbers traceable, or when tempted to quote a training reward curve as a result.
+description: How to report Toolwright results without lying. Use when asking "can I report this number", "is this measurement valid", reporting success rates, building the baseline-vs-RL table, deciding what counts as a "win", setting up train/held-out splits, freezing the eval suite, running the 3-seed sweep, computing mean±std, recording a run in docs/runs.md, linking wandb runs, making gallery numbers traceable, or when tempted to quote a training reward curve as a result.
 ---
 
 # Measurement and Honesty
 
-Honest reporting rules for ToolGym (text-to-SQL RL environment + GRPO pipeline). The project's stated failure condition is not "RL loses" — it is "a rigged win over a strawman" (CLAUDE.md, "What this project is"). An honest negative result is an acceptable outcome. Everything below exists to keep every reported number defensible under hostile questioning.
+Honest reporting rules for Toolwright (text-to-SQL RL environment + GRPO pipeline). The project's stated failure condition is not "RL loses" — it is "a rigged win over a strawman" (CLAUDE.md, "What this project is"). An honest negative result is an acceptable outcome. Everything below exists to keep every reported number defensible under hostile questioning.
 
 **Project state (2026-07-12):** no code exists yet — only plan.md and CLAUDE.md. All paths below are the planned layout per CLAUDE.md; commands touching them are **[candidate]** until the files exist. The one exception is `scripts/seed_stats.py` in this skill, which runs today.
 
@@ -98,7 +98,7 @@ Per CLAUDE.md "Engineering conventions" and `training/configs/` (planned layout)
 
 The reward-hacking gallery is the most senior artifact in the project (plan.md "The hard parts"; architect answer 5: depth of judgment over breadth). Write entries like incident post-mortems, not bug notes.
 
-**Capture transcripts THE MOMENT hacking appears.** CLAUDE.md is explicit: they are perishable and easy to lose — the next reward fix or retrain destroys the reproduction. Rendered-markdown transcripts go into `docs/gallery/` **[candidate]** at the moment of discovery (transcript renderer: `toolgym/render/`, planned layout per CLAUDE.md).
+**Capture transcripts THE MOMENT hacking appears.** CLAUDE.md is explicit: they are perishable and easy to lose — the next reward fix or retrain destroys the reproduction. Rendered-markdown transcripts go into `docs/gallery/` **[candidate]** at the moment of discovery (transcript renderer: `toolwright_rl/render/`, planned layout per CLAUDE.md).
 
 **Entry structure and the acceptance checklist are owned by `artifact-standard`** (six required sections — reproducibility header, transcript, symptom, root cause, fix, retrain delta — plus the per-entry checklist). Write entries to that spec; do not invent a shorter format. This skill adds the measurement rules that every entry must obey: capture immediately (above), retrain deltas are held-out numbers from traceable runs both sides (never train-reward before/after), and an honest "mitigated but not eliminated / not yet fixed" caveat beats a vague claim.
 

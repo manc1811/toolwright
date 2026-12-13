@@ -1,4 +1,4 @@
-# ToolGym — An Agentic-RL Environment + GRPO Training with Verifiable Rewards
+# Toolwright — An Agentic-RL Environment + GRPO Training with Verifiable Rewards
 
 ## One-line pitch
 A Gym-style multi-turn tool-use environment (natural language → SQL/MCP tool calls → programmatically verified results) where a small model (1–3B) is trained with GRPO/RLVR, benchmarked against a prompted baseline — including a documented "reward hacking gallery" of failures and fixes.
@@ -15,7 +15,7 @@ Your RLHF experience is preference-based (PPO/DPO/ORPO via Axolotl/LLaMA-Factory
 
 ## Architecture
 ```
-ToolGym environment (pip-installable, Gym-like API)
+Toolwright environment (pip-installable, Gym-like API)
   ├── Task suite: ~300–500 text-to-SQL tasks over 5–10 SQLite schemas
   │     (seed from Spider/BIRD subsets + synthetic generation, incl. JA-language questions — your niche)
   ├── Episode loop: system prompt + schema → model emits tool calls (execute_sql, inspect_schema)
@@ -59,7 +59,7 @@ Eval: held-out task split, prompted baseline (same model, best-effort prompt + f
 1. Success-rate table: prompted baseline vs RL-trained, held-out tasks, 3 seeds with variance, JA/EN split.
 2. Training curves + ablation table (shaping on/off, group size, turn limit).
 3. **Reward hacking gallery** — annotated real episodes, before/after fixes.
-4. `pip install toolgym` — reusable environment others can train against (OSS credibility play).
+4. `pip install toolwright-rl` — reusable environment others can train against (OSS credibility play).
 5. English blog post: "What GRPO taught my 1.5B model about SQL — and how it cheated first."
 
 ## Budget & risks

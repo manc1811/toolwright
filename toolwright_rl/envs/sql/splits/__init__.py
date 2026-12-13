@@ -26,8 +26,8 @@ from dataclasses import dataclass
 from importlib import resources
 from typing import Any
 
-from toolgym.envs.sql.schemas import SCHEMAS
-from toolgym.envs.sql.tasks import Task, load_tasks
+from toolwright_rl.envs.sql.schemas import SCHEMAS
+from toolwright_rl.envs.sql.tasks import Task, load_tasks
 
 MANIFEST_FORMAT = 1
 

@@ -11,7 +11,7 @@ build/
 .hypothesis/
 
 # Generated databases and local run output (reproducible from seeds; never committed)
-.toolgym-cache/
+.toolwright-cache/
 out/
 runs/
 wandb/

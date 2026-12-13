@@ -15,8 +15,8 @@ import sqlite3
 import sys
 from pathlib import Path
 
-from toolgym.envs.sql.datagen import DetRandom
-from toolgym.envs.sql.schemas import SCHEMAS, SchemaSpec
+from toolwright_rl.envs.sql.datagen import DetRandom
+from toolwright_rl.envs.sql.schemas import SCHEMAS, SchemaSpec
 
 
 class DataIntegrityError(RuntimeError):
@@ -24,12 +24,12 @@ class DataIntegrityError(RuntimeError):
 
 
 def default_cache_dir() -> Path:
-    override = os.environ.get("TOOLGYM_CACHE_DIR")
+    override = os.environ.get("TOOLWRIGHT_CACHE_DIR")
     if override:
         return Path(override)
     xdg = os.environ.get("XDG_CACHE_HOME")
     base = Path(xdg) if xdg else Path.home() / ".cache"
-    return base / "toolgym"
+    return base / "toolwright"
 
 
 def user_tables(conn: sqlite3.Connection) -> list[str]:

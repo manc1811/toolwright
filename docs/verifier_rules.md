@@ -1,6 +1,6 @@
 # Verifier rules (version 0.2.0)
 
-These are the rules `toolgym/envs/sql/verifier.py` applies to decide whether a final
+These are the rules `toolwright_rl/envs/sql/verifier.py` applies to decide whether a final
 answer is correct. They were approved on 2026-10-22 (decision O-1) and come from
 [`research/design-brainstorm.md`](research/design-brainstorm.md) section 5.
 

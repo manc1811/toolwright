@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from toolgym.envs.sql.executor import (
+from toolwright_rl.envs.sql.executor import (
     ExecError,
     ExecErrorCode,
     ExecResult,

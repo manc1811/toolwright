@@ -3,6 +3,8 @@
 A dated, append-only log of what was done, in order. Newest session last.
 For the current state read [`STATUS.md`](STATUS.md); for why things are the way they are read [`decisions.md`](decisions.md).
 
+The project was called ToolGym until 2026-12-13, when it was renamed Toolwright (package `toolwright_rl`, decision D-40). Entries written before then use the old names, including paths under `toolgym/`, which is now `toolwright_rl/`.
+
 ---
 
 ## 2026-10-03: project selected; Phases 0 and 1 built

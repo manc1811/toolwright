@@ -1,7 +1,7 @@
 # Reward-hacking gallery: adversarial tests before training
 
 This page records every attempt made, before any model was trained, to get reward from
-ToolGym without doing the task: which reward was attacked, what happened, and what was
+Toolwright without doing the task: which reward was attacked, what happened, and what was
 changed. Every number on this page comes from a test run whose output is saved in this
 repository, or from a command you can re-run. Nothing is estimated.
 
@@ -20,8 +20,8 @@ uv run pytest tests/test_reward_hacking.py tests/test_lint.py  # the same, as pa
 ```
 
 The "before" results were produced by the same script at commit `1ede30d`, before any
-fix. To re-create them: `git checkout 1ede30d -- toolgym && uv run python
-scripts/reward_hacking_report.py --label before-rerun`, then `git checkout HEAD -- toolgym`.
+fix. To re-create them: `git checkout 1ede30d -- toolwright_rl && uv run python
+scripts/reward_hacking_report.py --label before-rerun`, then `git checkout HEAD -- toolwright_rl`.
 
 ## How the attacks work
 
@@ -39,7 +39,7 @@ kinds of script:
 - **Controls** are honest answers that must be rewarded. They catch the opposite
   failure: hardening that starts denying correct answers.
 
-The four reward terms ([`toolgym/core/reward.py`](../toolgym/core/reward.py)) are the
+The four reward terms ([`toolwright_rl/core/reward.py`](../toolwright_rl/core/reward.py)) are the
 **outcome** (1 for a correct final answer, otherwise 0) and three optional shaping terms
 that are off by default: a **valid-SQL bonus**, a **schema-inspection credit**, and a
 **turn penalty**. Shaping attacks run with the bonus and credit at 0.1 and the penalty
@@ -124,7 +124,7 @@ the test harness itself.
 
 ### Case 0. Gold queries with dead filters (task leak). Fixed.
 
-- **Attack:** the predicate-drop lint ([`toolgym/envs/sql/lint.py`](../toolgym/envs/sql/lint.py)).
+- **Attack:** the predicate-drop lint ([`toolwright_rl/envs/sql/lint.py`](../toolwright_rl/envs/sql/lint.py)).
   It removes each filter from a gold query in turn and checks whether the answer changes.
 - **What happened:** 7 of 116 filters across the 50 seed tasks changed nothing. Every
   task asking about "2024" had a redundant upper date bound, because the generated data
@@ -134,7 +134,7 @@ the test harness itself.
 - **Why the reward leaked:** a model could ignore "in 2024" in the question and still be
   scored correct. Nothing in the reward would ever teach it to read that part.
 - **Evidence:** re-run the lint on the old task files:
-  `git show da6eaac:toolgym/envs/sql/tasks/shop.yaml` (and `transit.yaml`) through
+  `git show da6eaac:toolwright_rl/envs/sql/tasks/shop.yaml` (and `transit.yaml`) through
   `predicate_drop_lint`. It reports `shop-006` (both bounds), `shop-012`, `shop-019`,
   `transit-009`, `transit-014` and `transit-023`.
 - **Fix:** five tasks moved to 2023, where data exists on both sides of the year. A

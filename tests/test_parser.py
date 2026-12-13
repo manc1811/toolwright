@@ -8,7 +8,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from toolgym.core.tools import (
+from toolwright_rl.core.tools import (
     MAX_ACTION_CHARS,
     TOOL_REGISTRY,
     TOOLS,

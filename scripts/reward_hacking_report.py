@@ -4,7 +4,7 @@
     uv run python scripts/reward_hacking_report.py --gallery
 
 The first form writes docs/hacking/<label>.json: every attack's numbers, every check's
-verdict, the git commit the environment code was at, and whether toolgym/ had
+verdict, the git commit the environment code was at, and whether toolwright_rl/ had
 uncommitted changes. The second rewrites the generated tables in
 docs/reward_hacking_gallery.md from before.json and after.json. The gallery quotes
 these files and nothing else.
@@ -24,8 +24,8 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from eval.hacking import evaluate, run_all  # noqa: E402
-from toolgym import __version__  # noqa: E402
-from toolgym.envs.sql import verifier  # noqa: E402
+from toolwright_rl import __version__  # noqa: E402
+from toolwright_rl.envs.sql import verifier  # noqa: E402
 
 
 def _git(*args: str) -> str:
@@ -129,7 +129,7 @@ def main() -> None:
     report = {
         "label": args.label,
         "commit": _git("rev-parse", "HEAD"),
-        "toolgym_uncommitted_changes": _git("status", "--porcelain", "--", "toolgym") != "",
+        "package_uncommitted_changes": _git("status", "--porcelain", "--", "toolwright_rl") != "",
         "env_version": __version__,
         "verifier_version": verifier.VERIFIER_VERSION,
         "split": args.split,

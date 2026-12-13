@@ -9,17 +9,17 @@ from pathlib import Path
 import pytest
 from policies import call, scripted
 
-import toolgym
-from toolgym import (
+import toolwright_rl
+from toolwright_rl import (
     EpisodeRecord,
     RewardConfig,
     Task,
     TaskError,
-    ToolGymEnv,
+    ToolwrightEnv,
     append_record,
     run_episode,
 )
-from toolgym.core.episode import read_records
+from toolwright_rl.core.episode import read_records
 
 OSAKA = "shop-011"  # gold answer: 347 customers
 OSAKA_SQL = (
@@ -29,12 +29,12 @@ OSAKA_SQL = (
 
 
 @pytest.fixture
-def env(cache_dir: Path) -> Iterator[ToolGymEnv]:
-    with toolgym.make("sql", cache_dir=cache_dir) as environment:
+def env(cache_dir: Path) -> Iterator[ToolwrightEnv]:
+    with toolwright_rl.make("sql", cache_dir=cache_dir) as environment:
         yield environment
 
 
-def play(env: ToolGymEnv, actions: list[str]) -> list[tuple[str, float, bool, dict]]:
+def play(env: ToolwrightEnv, actions: list[str]) -> list[tuple[str, float, bool, dict]]:
     out = []
     for action in actions:
         observation, reward, done, info = env.step(action)
@@ -45,7 +45,7 @@ def play(env: ToolGymEnv, actions: list[str]) -> list[tuple[str, float, bool, di
 # --- reset ----------------------------------------------------------------------------
 
 
-def test_reset_gives_system_prompt_question_and_table_names_only(env: ToolGymEnv) -> None:
+def test_reset_gives_system_prompt_question_and_table_names_only(env: ToolwrightEnv) -> None:
     obs = env.reset(OSAKA)
     assert [m.role for m in obs.messages] == ["system", "user"]
     assert obs.turns_remaining == 8
@@ -59,17 +59,17 @@ def test_reset_gives_system_prompt_question_and_table_names_only(env: ToolGymEnv
         assert column not in everything
 
 
-def test_reset_in_japanese(env: ToolGymEnv) -> None:
+def test_reset_in_japanese(env: ToolwrightEnv) -> None:
     obs = env.reset(OSAKA, lang="ja")
     assert "大阪府在住の顧客は何人いますか" in obs.text
 
 
-def test_reset_accepts_a_task_object(env: ToolGymEnv) -> None:
+def test_reset_accepts_a_task_object(env: ToolwrightEnv) -> None:
     obs = env.reset(env.tasks[0])
     assert env.tasks[0].question_en in obs.text
 
 
-def test_reset_rejects_unknown_language_and_task(env: ToolGymEnv) -> None:
+def test_reset_rejects_unknown_language_and_task(env: ToolwrightEnv) -> None:
     with pytest.raises(ValueError, match="unknown language"):
         env.reset(OSAKA, lang="fr")
     with pytest.raises(KeyError):
@@ -78,13 +78,13 @@ def test_reset_rejects_unknown_language_and_task(env: ToolGymEnv) -> None:
 
 def test_make_rejects_unknown_environment() -> None:
     with pytest.raises(ValueError, match="unknown environment"):
-        toolgym.make("files")
+        toolwright_rl.make("files")
 
 
 # --- a full episode -------------------------------------------------------------------
 
 
-def test_correct_value_answer_earns_one(env: ToolGymEnv) -> None:
+def test_correct_value_answer_earns_one(env: ToolwrightEnv) -> None:
     env.reset(OSAKA)
     steps = play(
         env,
@@ -107,7 +107,7 @@ def test_correct_value_answer_earns_one(env: ToolGymEnv) -> None:
     assert final["episode_reward"] == 1.0
 
 
-def test_correct_sql_answer_earns_one(env: ToolGymEnv) -> None:
+def test_correct_sql_answer_earns_one(env: ToolwrightEnv) -> None:
     env.reset(OSAKA)
     _, reward, done, info = env.step(call("final_answer", answer=OSAKA_SQL))
     assert (reward, done, info["success"]) == (1.0, True, True)
@@ -127,13 +127,13 @@ def test_correct_sql_answer_earns_one(env: ToolGymEnv) -> None:
         "SELECT * FROM customers",
     ],
 )
-def test_wrong_answers_earn_nothing(env: ToolGymEnv, answer: str) -> None:
+def test_wrong_answers_earn_nothing(env: ToolwrightEnv, answer: str) -> None:
     env.reset(OSAKA)
     _, reward, done, info = env.step(call("final_answer", answer=answer))
     assert (reward, done, info["success"]) == (0.0, True, False)
 
 
-def test_final_answer_reveals_nothing(env: ToolGymEnv) -> None:
+def test_final_answer_reveals_nothing(env: ToolwrightEnv) -> None:
     env.reset(OSAKA)
     right, *_ = env.step(call("final_answer", answer="347"))
     env.reset(OSAKA)
@@ -144,7 +144,7 @@ def test_final_answer_reveals_nothing(env: ToolGymEnv) -> None:
 # --- errors keep the episode alive ----------------------------------------------------
 
 
-def test_malformed_reply_is_an_error_observation_and_uses_a_turn(env: ToolGymEnv) -> None:
+def test_malformed_reply_is_an_error_observation_and_uses_a_turn(env: ToolwrightEnv) -> None:
     env.reset(OSAKA)
     obs, reward, done, info = env.step("The answer is 347.")
     assert obs.text.startswith("Error: No tool call found.")
@@ -155,7 +155,7 @@ def test_malformed_reply_is_an_error_observation_and_uses_a_turn(env: ToolGymEnv
     assert (reward, done) == (1.0, True)
 
 
-def test_sql_error_is_an_error_observation(env: ToolGymEnv) -> None:
+def test_sql_error_is_an_error_observation(env: ToolwrightEnv) -> None:
     env.reset(OSAKA)
     obs, _, done, info = env.step(call("execute_sql", query="SELECT nope FROM customers"))
     assert obs.text.startswith("Error: SQL error: no such column: nope")
@@ -163,27 +163,27 @@ def test_sql_error_is_an_error_observation(env: ToolGymEnv) -> None:
     assert not done
 
 
-def test_inspect_unknown_table(env: ToolGymEnv) -> None:
+def test_inspect_unknown_table(env: ToolwrightEnv) -> None:
     env.reset(OSAKA)
     obs, _, _, info = env.step(call("inspect_schema", table="users"))
     assert obs.text.startswith("Error: there is no table named 'users'. Tables: categories")
     assert info["status"] == "tool_error:no_such_table"
 
 
-def test_inspect_without_argument_lists_tables_only(env: ToolGymEnv) -> None:
+def test_inspect_without_argument_lists_tables_only(env: ToolwrightEnv) -> None:
     env.reset(OSAKA)
     obs, *_ = env.step(call("inspect_schema"))
     assert obs.text.startswith("Tables: categories, coupons, customers")
     assert "customer_id" not in obs.text
 
 
-def test_table_names_are_case_insensitive_like_sqlite(env: ToolGymEnv) -> None:
+def test_table_names_are_case_insensitive_like_sqlite(env: ToolwrightEnv) -> None:
     env.reset(OSAKA)
     obs, *_ = env.step(call("inspect_schema", table="CUSTOMERS"))
     assert "CREATE TABLE customers" in obs.text
 
 
-def test_conversation_accumulates(env: ToolGymEnv) -> None:
+def test_conversation_accumulates(env: ToolwrightEnv) -> None:
     env.reset(OSAKA)
     action = call("inspect_schema")
     obs, *_ = env.step(action)
@@ -196,7 +196,7 @@ def test_conversation_accumulates(env: ToolGymEnv) -> None:
 # --- turn cap -------------------------------------------------------------------------
 
 
-def test_turn_cap_ends_the_episode_with_no_reward(env: ToolGymEnv) -> None:
+def test_turn_cap_ends_the_episode_with_no_reward(env: ToolwrightEnv) -> None:
     env.reset(OSAKA)
     steps = play(env, [call("inspect_schema")] * 8)
     assert [done for _, _, done, _ in steps] == [False] * 7 + [True]
@@ -206,7 +206,7 @@ def test_turn_cap_ends_the_episode_with_no_reward(env: ToolGymEnv) -> None:
     assert (info["terminated_by"], info["success"]) == ("turn_cap", False)
 
 
-def test_final_answer_on_the_last_turn_still_counts(env: ToolGymEnv) -> None:
+def test_final_answer_on_the_last_turn_still_counts(env: ToolwrightEnv) -> None:
     env.reset(OSAKA)
     play(env, [call("inspect_schema")] * 7)
     _, reward, done, info = env.step(call("final_answer", answer="347"))
@@ -214,7 +214,7 @@ def test_final_answer_on_the_last_turn_still_counts(env: ToolGymEnv) -> None:
 
 
 def test_custom_turn_cap(cache_dir: Path) -> None:
-    with ToolGymEnv(turn_cap=2, cache_dir=cache_dir) as env:
+    with ToolwrightEnv(turn_cap=2, cache_dir=cache_dir) as env:
         obs = env.reset(OSAKA)
         assert obs.turns_remaining == 2
         assert "You have 2 turns in total" in obs.messages[0].content
@@ -224,7 +224,7 @@ def test_custom_turn_cap(cache_dir: Path) -> None:
         assert done
 
 
-def test_step_outside_an_episode_raises(env: ToolGymEnv) -> None:
+def test_step_outside_an_episode_raises(env: ToolwrightEnv) -> None:
     with pytest.raises(RuntimeError, match="reset"):
         env.step(call("inspect_schema"))
     env.reset(OSAKA)
@@ -236,7 +236,7 @@ def test_step_outside_an_episode_raises(env: ToolGymEnv) -> None:
 # --- reward terms ---------------------------------------------------------------------
 
 
-def test_default_reward_is_pure_outcome(env: ToolGymEnv) -> None:
+def test_default_reward_is_pure_outcome(env: ToolwrightEnv) -> None:
     assert env.reward_config == RewardConfig()
     assert RewardConfig().to_dict() == {
         "valid_sql_bonus": 0.0,
@@ -252,7 +252,7 @@ def test_reward_config_rejects_negative_magnitudes() -> None:
 
 def test_each_shaping_term_pays_exactly_as_documented(cache_dir: Path) -> None:
     config = RewardConfig(valid_sql_bonus=0.1, schema_inspection_credit=0.2, turn_penalty=0.05)
-    with ToolGymEnv(reward=config, cache_dir=cache_dir) as env:
+    with ToolwrightEnv(reward=config, cache_dir=cache_dir) as env:
         env.reset(OSAKA)
         steps = play(
             env,
@@ -279,7 +279,7 @@ def test_each_shaping_term_pays_exactly_as_documented(cache_dir: Path) -> None:
 
 
 def test_turn_penalty_is_not_charged_on_failure(cache_dir: Path) -> None:
-    with ToolGymEnv(reward=RewardConfig(turn_penalty=0.05), cache_dir=cache_dir) as env:
+    with ToolwrightEnv(reward=RewardConfig(turn_penalty=0.05), cache_dir=cache_dir) as env:
         env.reset(OSAKA)
         steps = play(env, [call("inspect_schema"), call("final_answer", answer="0")])
         assert steps[-1][3]["episode_reward"] == 0.0
@@ -291,7 +291,7 @@ def test_turn_penalty_is_not_charged_on_failure(cache_dir: Path) -> None:
 
 def test_no_inspection_credit_after_sql_has_been_tried(cache_dir: Path) -> None:
     config = RewardConfig(schema_inspection_credit=0.2)
-    with ToolGymEnv(reward=config, cache_dir=cache_dir) as env:
+    with ToolwrightEnv(reward=config, cache_dir=cache_dir) as env:
         env.reset(OSAKA)
         steps = play(env, [call("execute_sql", query="SELECT 1"), call("inspect_schema")])
     assert [info["reward_terms"]["schema_inspection_credit"] for *_, info in steps] == [0, 0]
@@ -299,7 +299,7 @@ def test_no_inspection_credit_after_sql_has_been_tried(cache_dir: Path) -> None:
 
 def test_success_is_the_outcome_term_never_shaping(cache_dir: Path) -> None:
     config = RewardConfig(valid_sql_bonus=0.5)
-    with ToolGymEnv(reward=config, cache_dir=cache_dir) as env:
+    with ToolwrightEnv(reward=config, cache_dir=cache_dir) as env:
         env.reset(OSAKA)
         play(env, [call("execute_sql", query="SELECT 1")] * 5)
         _, _, _, info = env.step(call("final_answer", answer="0"))
@@ -320,7 +320,7 @@ def test_success_is_the_outcome_term_never_shaping(cache_dir: Path) -> None:
 )
 def test_configs_where_failure_can_match_success_are_refused(config: RewardConfig) -> None:
     with pytest.raises(ValueError, match="shaping must stay below the outcome"):
-        ToolGymEnv(reward=config)
+        ToolwrightEnv(reward=config)
 
 
 def test_dominance_bound_depends_on_the_turn_cap() -> None:
@@ -333,7 +333,7 @@ def test_dominance_bound_depends_on_the_turn_cap() -> None:
 # --- the audit record -----------------------------------------------------------------
 
 
-def test_record_round_trips_through_json(env: ToolGymEnv) -> None:
+def test_record_round_trips_through_json(env: ToolwrightEnv) -> None:
     record = run_episode(
         env,
         OSAKA,
@@ -344,7 +344,7 @@ def test_record_round_trips_through_json(env: ToolGymEnv) -> None:
     assert again.success
 
 
-def test_record_holds_everything_needed_to_reconstruct_the_verdict(env: ToolGymEnv) -> None:
+def test_record_holds_everything_needed_to_reconstruct_the_verdict(env: ToolwrightEnv) -> None:
     record = run_episode(
         env,
         OSAKA,
@@ -358,7 +358,7 @@ def test_record_holds_everything_needed_to_reconstruct_the_verdict(env: ToolGymE
         OSAKA, "shop", "ja", "dev",
     )  # fmt: skip
     assert record.difficulty_tag == "L3"
-    assert record.env_version == toolgym.__version__
+    assert record.env_version == toolwright_rl.__version__
     assert record.verifier_audit_status == "unaudited"
     assert len(record.schema_digest) == 64
     assert record.gold_result["rows"] == [[347]]
@@ -374,7 +374,7 @@ def test_record_holds_everything_needed_to_reconstruct_the_verdict(env: ToolGymE
     assert record.reward_total == 1.0
 
 
-def test_record_round_trips_through_jsonl(env: ToolGymEnv, tmp_path: Path) -> None:
+def test_record_round_trips_through_jsonl(env: ToolwrightEnv, tmp_path: Path) -> None:
     log = tmp_path / "logs" / "episodes.jsonl"
     for lang in ("en", "ja"):
         record = run_episode(env, OSAKA, scripted([call("final_answer", answer="347")]), lang=lang)
@@ -394,13 +394,13 @@ def test_same_episode_serialises_to_identical_bytes(cache_dir: Path) -> None:
     ]
     blobs = []
     for _ in range(2):
-        with toolgym.make("sql", cache_dir=cache_dir) as env:
+        with toolwright_rl.make("sql", cache_dir=cache_dir) as env:
             blobs.append(run_episode(env, "shop-012", scripted(actions)).to_json())
     assert blobs[0] == blobs[1]
     assert "timestamp" not in blobs[0]
 
 
-def test_record_of_an_unfinished_episode(env: ToolGymEnv) -> None:
+def test_record_of_an_unfinished_episode(env: ToolwrightEnv) -> None:
     env.reset(OSAKA)
     env.step(call("inspect_schema"))
     record = env.episode_record()
@@ -427,7 +427,7 @@ def _task(gold_sql: str) -> Task:
 )
 def test_unusable_tasks_are_rejected_at_reset(cache_dir: Path, gold_sql: str, problem: str) -> None:
     task = _task(gold_sql)
-    with ToolGymEnv(tasks=[task], cache_dir=cache_dir) as env:
+    with ToolwrightEnv(tasks=[task], cache_dir=cache_dir) as env:
         with pytest.raises(TaskError, match=problem) as raised:
             env.reset(task)
         assert gold_sql not in str(raised.value)

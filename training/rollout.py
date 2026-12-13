@@ -1,8 +1,8 @@
-"""Multi-turn ToolGym episodes for TRL's GRPOTrainer, through its ``rollout_func`` hook.
+"""Multi-turn Toolwright episodes for TRL's GRPOTrainer, through its ``rollout_func`` hook.
 
 Why ``rollout_func`` and not TRL's built-in tool loop (decision O-2): the built-in loop
 uses the model's native tool-call format and silently ends an episode on a malformed
-call. ToolGym's contract is one fenced JSON call per reply, a malformed reply is an
+call. Toolwright's contract is one fenced JSON call per reply, a malformed reply is an
 error message back to the model, and ``final_answer`` ends the episode. Keeping the
 contract means running the episode loop here and handing TRL the tokens.
 
@@ -24,9 +24,9 @@ scores exactly the tokens that were sampled. ``tests/test_rollout.py`` checks th
 appended sequence decodes to the same conversation the chat template would render.
 
 The episode's reward is the environment's (outcome plus any enabled shaping). It is
-passed to the reward function as the extra field ``toolgym_reward``.
+passed to the reward function as the extra field ``toolwright_reward``.
 
-The prompt column of the training dataset is a marker, ``toolgym-task:<id>:<lang>``;
+The prompt column of the training dataset is a marker, ``toolwright-task:<id>:<lang>``;
 TRL repeats each row ``num_generations`` times, so the G episodes of a group share a
 task and a language.
 """
@@ -42,10 +42,10 @@ from typing import Any, Protocol
 import torch
 from transformers import StoppingCriteria
 
-from toolgym import EpisodeRecord, RewardConfig, Task, ToolGymEnv
-from toolgym.core.env import DEFAULT_TURN_CAP
+from toolwright_rl import EpisodeRecord, RewardConfig, Task, ToolwrightEnv
+from toolwright_rl.core.env import DEFAULT_TURN_CAP
 
-TASK_PREFIX = "toolgym-task:"
+TASK_PREFIX = "toolwright-task:"
 FENCE = "```"
 
 
@@ -55,7 +55,7 @@ def task_prompt(task_id: str, lang: str) -> str:
 
 def parse_task_prompt(prompt: Any) -> tuple[str, str]:
     if not isinstance(prompt, str) or not prompt.startswith(TASK_PREFIX):
-        raise ValueError(f"not a ToolGym task prompt: {prompt!r}")
+        raise ValueError(f"not a Toolwright task prompt: {prompt!r}")
     task_id, lang = prompt[len(TASK_PREFIX) :].rsplit(":", 1)
     return task_id, lang
 
@@ -257,7 +257,7 @@ class _Episode:
     env_mask: list[int] = field(default_factory=list)
     logprobs: list[float] = field(default_factory=list)
     messages: list[dict[str, str]] = field(default_factory=list)
-    env: ToolGymEnv | None = None
+    env: ToolwrightEnv | None = None
     done: bool = False
     truncated: bool = False
     record: EpisodeRecord | None = None
@@ -266,7 +266,7 @@ class _Episode:
         return len(self.prompt_ids) + len(self.completion_ids)
 
 
-class ToolGymRollout:
+class ToolwrightRollout:
     """The ``rollout_func`` for ``GRPOTrainer``: plays one episode per prompt it is given."""
 
     def __init__(
@@ -287,17 +287,17 @@ class ToolGymRollout:
         self.generator = generator
         self.cache_dir = cache_dir
         self.on_batch = on_batch
-        self._envs: list[ToolGymEnv] = []
+        self._envs: list[ToolwrightEnv] = []
 
     def close(self) -> None:
         for env in self._envs:
             env.close()
         self._envs.clear()
 
-    def _env(self, index: int) -> ToolGymEnv:
+    def _env(self, index: int) -> ToolwrightEnv:
         while len(self._envs) <= index:
             self._envs.append(
-                ToolGymEnv(
+                ToolwrightEnv(
                     tasks=list(self.tasks.values()),
                     turn_cap=self.config.turn_cap,
                     reward=self.config.reward,
@@ -404,14 +404,14 @@ class ToolGymRollout:
             "completion_ids": [e.completion_ids for e in episodes],
             "logprobs": [e.logprobs for e in episodes],
             "env_mask": [e.env_mask for e in episodes],
-            "toolgym_reward": rewards,
-            "toolgym_success": [r.success for r in records],
-            "toolgym_task": [json.dumps([r.task_id, r.lang]) for r in records],
+            "toolwright_reward": rewards,
+            "toolwright_success": [r.success for r in records],
+            "toolwright_task": [json.dumps([r.task_id, r.lang]) for r in records],
         }
 
 
-def toolgym_reward(
-    prompts: list[Any], completions: list[Any], toolgym_reward: list[float], **_: Any
+def toolwright_reward(
+    prompts: list[Any], completions: list[Any], toolwright_reward: list[float], **_: Any
 ) -> list[float | None]:
     """GRPO reward function: the environment already scored each episode."""
-    return [float(r) for r in toolgym_reward]
+    return [float(r) for r in toolwright_reward]

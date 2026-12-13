@@ -83,7 +83,7 @@ class GenerationStats:
 
 
 class HFChatPolicy:
-    """Chat messages in, the model's reply out. Satisfies ``toolgym``'s ``Policy``."""
+    """Chat messages in, the model's reply out. Satisfies ``toolwright_rl``'s ``Policy``."""
 
     def __init__(
         self,

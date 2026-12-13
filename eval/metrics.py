@@ -15,7 +15,7 @@ from collections import Counter
 from collections.abc import Iterable
 from typing import Any
 
-from toolgym import EpisodeRecord
+from toolwright_rl import EpisodeRecord
 
 
 def episode_metrics(record: EpisodeRecord) -> dict[str, Any]:

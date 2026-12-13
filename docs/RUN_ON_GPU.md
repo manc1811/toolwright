@@ -1,6 +1,6 @@
 # Running on the GPU server
 
-How to take ToolGym from "built and tested on the Mac" to the reported baseline-vs-RL
+How to take Toolwright from "built and tested on the Mac" to the reported baseline-vs-RL
 table on a Linux NVIDIA GPU. Written 2026-10-22. Everything here was run on the Mac
 (Apple M2, 8 GB, MPS) except where it says **not verified** or **TODO**.
 
@@ -32,7 +32,7 @@ reported result (one task is 2.5 points).
 ## 1. Get the code onto the server
 
 ```bash
-git clone <your remote>/toolgym-agentic-rl.git && cd toolgym-agentic-rl
+git clone https://github.com/manc1811/toolwright.git && cd toolwright
 # or copy the repository directory; the git history matters (runs record the commit)
 ```
 
@@ -167,7 +167,7 @@ What lands in `runs/grpo-1.5b-outcome-seed0/`:
 
 Read `transcripts/` every time you check in. **If you see the model getting reward
 without doing the task, copy the transcript into `docs/gallery/` at once** (render it
-with `toolgym.render_episode(record, auditor=True)` from `episodes.jsonl`). Those
+with `toolwright_rl.render_episode(record, auditor=True)` from `episodes.jsonl`). Those
 episodes are the most valuable artifact of the project and the easiest to lose.
 
 ## 8. Evaluate the trained model

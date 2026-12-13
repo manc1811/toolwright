@@ -9,9 +9,14 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from toolgym.envs.sql import verifier
-from toolgym.envs.sql.executor import ExecResult, SqlExecutor
-from toolgym.envs.sql.verifier import compare_results, has_top_level_order_by, is_sql_answer, verify
+from toolwright_rl.envs.sql import verifier
+from toolwright_rl.envs.sql.executor import ExecResult, SqlExecutor
+from toolwright_rl.envs.sql.verifier import (
+    compare_results,
+    has_top_level_order_by,
+    is_sql_answer,
+    verify,
+)
 
 
 def result(*rows: tuple, columns: int | None = None) -> ExecResult:

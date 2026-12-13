@@ -16,7 +16,7 @@ import sqlite3
 from dataclasses import dataclass
 from pathlib import Path
 
-from toolgym.envs.sql.database import user_tables
+from toolwright_rl.envs.sql.database import user_tables
 
 
 @dataclass(frozen=True)

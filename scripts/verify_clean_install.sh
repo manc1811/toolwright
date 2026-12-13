@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Prove that ToolGym installs and runs standalone: a fresh venv, a real (non-editable)
+# Prove that Toolwright installs and runs standalone: a fresh venv, a real (non-editable)
 # install, run from a directory that is not the repo checkout.
 #
 # Usage:
@@ -25,7 +25,7 @@ fi
 
 WORKDIR="$(mktemp -d)"
 trap 'rm -rf "$WORKDIR"' EXIT
-export TOOLGYM_CACHE_DIR="$WORKDIR/cache"
+export TOOLWRIGHT_CACHE_DIR="$WORKDIR/cache"
 
 echo "==> Fresh venv in $WORKDIR/venv ($("$PYTHON" --version))"
 "$PYTHON" -m venv "$WORKDIR/venv"
@@ -48,8 +48,8 @@ pip list 2>/dev/null | sed 's/^/    /'
 cd "$WORKDIR"
 
 echo "==> Check 2: import from outside the repo"
-python -c "import toolgym; print('    toolgym', toolgym.__version__, 'from', toolgym.__file__)"
-python -c "import toolgym, sys; sys.exit('FAIL: imported from the checkout') if toolgym.__file__.startswith('$REPO/toolgym') else None"
+python -c "import toolwright_rl; print('    toolwright_rl', toolwright_rl.__version__, 'from', toolwright_rl.__file__)"
+python -c "import toolwright_rl, sys; sys.exit('FAIL: imported from the checkout') if toolwright_rl.__file__.startswith('$REPO/toolwright_rl') else None"
 
 echo "==> Check 3: README quickstart, verbatim"
 python - "$REPO/README.md" > quickstart.py <<'PY'
@@ -75,24 +75,24 @@ echo "==> Check 4: packaged data"
 python - <<'PY'
 from importlib import resources
 
-import toolgym
+import toolwright_rl
 
-for anchor, suffix in (("toolgym.envs.sql.schemas", ".py"), ("toolgym.envs.sql.tasks", ".yaml")):
+for anchor, suffix in (("toolwright_rl.envs.sql.schemas", ".py"), ("toolwright_rl.envs.sql.tasks", ".yaml")):
     names = sorted(p.name for p in resources.files(anchor).iterdir() if p.name.endswith(suffix))
     assert names, f"{anchor} has no {suffix} files in the installed package"
     print(f"    {anchor}: {names}")
-assert len(toolgym.load_tasks()) >= 50
+assert len(toolwright_rl.load_tasks()) >= 50
 PY
 
 echo "==> Check 5: same seed, same record, twice"
 python - <<'PY'
-import toolgym
+import toolwright_rl
 
 action = '```json\n{"tool": "final_answer", "args": {"answer": "SELECT COUNT(*) FROM orders"}}\n```'
 blobs = []
 for _ in range(2):
-    with toolgym.make("sql") as env:
-        blobs.append(toolgym.run_episode(env, "shop-003", lambda _m: action).to_json())
+    with toolwright_rl.make("sql") as env:
+        blobs.append(toolwright_rl.run_episode(env, "shop-003", lambda _m: action).to_json())
 assert blobs[0] == blobs[1]
 print("    identical")
 PY

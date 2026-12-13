@@ -1,8 +1,8 @@
-# CLAUDE.md — ToolGym: Agentic-RL Environment + GRPO Training with Verifiable Rewards
+# CLAUDE.md — Toolwright: Agentic-RL Environment + GRPO Training with Verifiable Rewards
 
 ## What this project is
 
-ToolGym is (1) a pip-installable, Gym-style **multi-turn tool-use environment** — natural-language questions answered by executing SQL against real SQLite databases, with **programmatically verifiable rewards** — and (2) a **GRPO/RLVR training pipeline** that trains a small model (1.5–3B) against that environment, evaluated honestly against a *strong* prompted baseline. It is a **portfolio project** for a senior AI Engineer role.
+Toolwright is (1) a pip-installable, Gym-style **multi-turn tool-use environment** — natural-language questions answered by executing SQL against real SQLite databases, with **programmatically verifiable rewards** — and (2) a **GRPO/RLVR training pipeline** that trains a small model (1.5–3B) against that environment, evaluated honestly against a *strong* prompted baseline. It is a **portfolio project** for a senior AI Engineer role.
 
 The owner (Mansi) has production preference-tuning experience (SFT, PPO, DPO, ORPO via Axolotl/LLaMA-Factory, TRL) — that is training against *static preference data*. This project proves the next-tier skill: **environment-based RL with verifiable rewards** — environment design, reward design, verifier engineering, multi-turn credit assignment, and **reward-hacking defense**. The single most valuable artifact is the **reward-hacking gallery**: real training episodes where the model cheated, with diagnosis and the reward/verifier fix, documented like case studies. An honest negative result (RL fails to beat a strong baseline at this scale, analyzed rigorously) is an acceptable outcome; a rigged win over a strawman baseline is a failure.
 
@@ -17,10 +17,10 @@ Bilingual angle (owner's niche): the task suite includes **Japanese-language que
 
 ## Architecture
 
-### The environment (`toolgym/` — the reusable, publishable core)
+### The environment (`toolwright_rl/` — the reusable, publishable core)
 
 ```
-toolgym/
+toolwright_rl/
   envs/sql/
     schemas/        5–10 SQLite schemas, varied domains (e-commerce, HR, transit,
                     library, clinic…), each with deterministic seeded data generators
@@ -99,11 +99,11 @@ Each phase ends with tests green + a `docs/devlog/NN-*.md` entry recording findi
 6. **Phase 5 — Reward iteration:** review sampled transcripts every run; catch hacking; fix reward/verifier; retrain; **write the gallery entries as they happen** (they are perishable — capture transcripts immediately). Ablate shaping terms. Reach a real improvement over baseline (or characterize why not).
 7. **Phase 6 — Rigor pass:** best recipe × 3 seeds; full eval matrix (JA/EN, difficulty, held-out schema); from-scratch GRPO appendix validated on toy task.
 8. **Phase 7 — (Optional stretch) MCP file-ops domain** — only if Phase 6 is fully complete.
-9. **Phase 8 — Deliverables:** README-as-paper (motivation → env design → reward design → hacking gallery → results ± std → ablations → limitations); package `toolgym` for PyPI with a quickstart ("write your own agent against it in 20 lines"); blog draft `docs/blog.md` ("What GRPO taught my 1.5B model about SQL — and how it cheated first").
+9. **Phase 8 — Deliverables:** README-as-paper (motivation → env design → reward design → hacking gallery → results ± std → ablations → limitations); package `toolwright_rl` for PyPI with a quickstart ("write your own agent against it in 20 lines"); blog draft `docs/blog.md` ("What GRPO taught my 1.5B model about SQL — and how it cheated first").
 
 ## Engineering conventions
 
-- Python 3.11+, typed; env core has zero heavyweight deps (no torch in `toolgym/` itself — it must be pip-installable standalone; training extras live in `[train]` extra).
+- Python 3.11+, typed; env core has zero heavyweight deps (no torch in `toolwright_rl/` itself — it must be pip-installable standalone; training extras live in `[train]` extra).
 - Determinism everywhere: seeded data gen, seeded sampling in eval, pinned model revisions.
 - Every training run = a committed YAML config + wandb link recorded in `docs/runs.md`; no numbers in docs without a traceable run.
 - Transcripts of notable episodes checked into `docs/gallery/` as rendered markdown at the moment they're found.
@@ -111,7 +111,7 @@ Each phase ends with tests green + a `docs/devlog/NN-*.md` entry recording findi
 
 ## Definition of done
 
-- `pip install toolgym` works standalone; a stranger can run a prompted agent against it in <20 lines from the README quickstart.
+- `pip install toolwright-rl` works standalone; a stranger can run a prompted agent against it in <20 lines from the README quickstart.
 - Verifier property-tested + audited (false-reward rate reported).
 - GRPO-trained 1.5B vs strong prompted baseline: held-out results with 3 seeds, JA/EN split, ablation table — honest, whatever the outcome.
 - Reward-hacking gallery with ≥3 substantive documented cases (symptom → diagnosis → fix → delta).

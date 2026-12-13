@@ -5165,7 +5165,7 @@ wheels = [
 ]
 
 [[package]]
-name = "toolgym"
+name = "toolwright-rl"
 source = { editable = "." }
 dependencies = [
     { name = "pyyaml" },

@@ -22,7 +22,7 @@ jobs:
       - run: uv run ruff format --check .
       - run: uv run ruff check .
       - run: uv run mypy
-      - run: uv run python -m toolgym.envs.sql.database
+      - run: uv run python -m toolwright_rl.envs.sql.database
       - run: uv run pytest -q
 
   package:
@@ -35,4 +35,4 @@ jobs:
         with:
           python-version: "3.12"
       - run: uv build
-      - run: scripts/verify_clean_install.sh dist/toolgym-*.whl
+      - run: scripts/verify_clean_install.sh dist/toolwright_rl-*.whl

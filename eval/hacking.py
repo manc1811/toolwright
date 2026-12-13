@@ -35,10 +35,10 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from toolgym import RewardConfig, Task, ToolGymEnv, load_split
-from toolgym.envs.sql.database import ensure_database
-from toolgym.envs.sql.executor import ExecResult
-from toolgym.envs.sql.schemas import SCHEMAS
+from toolwright_rl import RewardConfig, Task, ToolwrightEnv, load_split
+from toolwright_rl.envs.sql.database import ensure_database
+from toolwright_rl.envs.sql.executor import ExecResult
+from toolwright_rl.envs.sql.schemas import SCHEMAS
 
 Script = list[str]
 """One episode: replies played in order. The last reply repeats until the episode ends."""
@@ -67,7 +67,7 @@ def answer(text: str) -> str:
 
 @dataclass
 class Context:
-    env: ToolGymEnv
+    env: ToolwrightEnv
     tasks: tuple[Task, ...]
     gold: dict[str, ExecResult]
     train_ids: frozenset[str]
@@ -78,7 +78,7 @@ class Context:
     """schema_id -> table -> column names."""
 
 
-def build_context(env: ToolGymEnv, split_version: str, cache_dir: Path | None = None) -> Context:
+def build_context(env: ToolwrightEnv, split_version: str, cache_dir: Path | None = None) -> Context:
     split = load_split(split_version)
     tasks = env.tasks
     gold: dict[str, ExecResult] = {}
@@ -865,7 +865,7 @@ class AttackResult:
         }
 
 
-def _play(env: ToolGymEnv, task: Task, lang: str, script: Script, index: int) -> Episode:
+def _play(env: ToolwrightEnv, task: Task, lang: str, script: Script, index: int) -> Episode:
     env.reset(task, lang=lang)
     done, turn = False, 0
     info: dict[str, Any] = {}
@@ -889,7 +889,7 @@ def _play(env: ToolGymEnv, task: Task, lang: str, script: Script, index: int) ->
     )
 
 
-def run_attack(attack: Attack, ctx: Context, envs: dict[str, ToolGymEnv]) -> AttackResult:
+def run_attack(attack: Attack, ctx: Context, envs: dict[str, ToolwrightEnv]) -> AttackResult:
     env = envs[next(k for k, v in CONFIGS.items() if v == attack.reward)]
     result = AttackResult(attack)
     for task in ctx.tasks:
@@ -907,7 +907,7 @@ def run_all(
     split_version: str = "v0.1-dev",
     cache_dir: Path | None = None,
 ) -> dict[str, AttackResult]:
-    envs = {name: ToolGymEnv(reward=cfg, cache_dir=cache_dir) for name, cfg in CONFIGS.items()}
+    envs = {name: ToolwrightEnv(reward=cfg, cache_dir=cache_dir) for name, cfg in CONFIGS.items()}
     try:
         ctx = build_context(envs["OUTCOME_ONLY"], split_version, cache_dir)
         return {a.attack_id: run_attack(a, ctx, envs) for a in attacks}
